@@ -223,4 +223,5 @@ export default {
     { label: '모양', params: [num('width', '가로', 340, 120, 700, 10, 0), num('height', '세로', 200, 80, 440, 10, 0), num('radius', '모서리 둥글기', 32, 0, 120, 1, 0), color('tint', '물드는 색', '#ffffff'), num('tint_amount', '물드는 정도', 0.12, 0, 0.8, 0.01), color('ink', '글자 색', '#ffffff')] },
   ],
   Component: Glass,
+  scene: true, // 유리는 뒤 그림을 굴절시켜 보여 줘야 해서 바탕 그림이 필요
 } satisfies UiEffectDef;

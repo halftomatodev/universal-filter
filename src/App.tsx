@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EFFECTS, type Effect } from './effects';
+import { EFFECTS, type Category, type Effect } from './effects';
 import { Gallery } from './Gallery';
 import { Workshop } from './Workshop';
 import { sampleImage } from './sample';
@@ -42,6 +42,7 @@ function release(s: Source) {
 export function App() {
   const [source, setSource] = useState<Source>(() => sampleImage());
   const [sourceName, setSourceName] = useState('샘플');
+  const [cat, setCat] = useState<Category>('image'); // 갤러리에서 보던 탭 (갤러리가 사라져도 기억)
   const [open, setOpen] = useState<Effect | null>(null);
   const [notice, setNotice] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -82,7 +83,11 @@ export function App() {
 
   // 주소 끝 #효과id 로 바로 열기 (새로고침해도 같은 효과)
   useEffect(() => {
-    const pick = () => setOpen(EFFECTS.find((e) => e.id === location.hash.slice(1)) ?? null);
+    const pick = () => {
+      const e = EFFECTS.find((x) => x.id === location.hash.slice(1)) ?? null;
+      setOpen(e);
+      if (e) setCat(e.category); // 작업실에서 뒤로 가면 그 효과의 탭으로 돌아옴
+    };
     pick();
     window.addEventListener('hashchange', pick);
     return () => window.removeEventListener('hashchange', pick);
@@ -94,7 +99,7 @@ export function App() {
       {open ? (
         <Workshop key={open.id} effect={open} {...common} onBack={() => (location.hash = '')} />
       ) : (
-        <Gallery {...common} onPick={(e) => (location.hash = e.id)} />
+        <Gallery {...common} cat={cat} onCat={setCat} onPick={(e) => (location.hash = e.id)} />
       )}
       <input ref={fileInput} type="file" accept="image/*,video/*" hidden onChange={(e) => (useFile(e.target.files?.[0]), (e.target.value = ''))} />
       {notice && (

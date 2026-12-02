@@ -506,6 +506,10 @@ input.hex.bad {
   overflow: hidden;
   background: var(--stage);
 }
+.ui-stage.plain {
+  /* 바탕 그림 없는 UI 무대: 옅은 점 격자 */
+  background: #ecebe7 radial-gradient(circle, rgba(0, 0, 0, 0.09) 1px, transparent 1.2px) 0 0 / 18px 18px;
+}
 .ui-big {
   border-radius: var(--radius);
   max-width: min(100%, calc((100vh - 240px) * 16 / 9));

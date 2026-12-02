@@ -175,7 +175,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
         <section className="ws-main">
           <p className="ws-summary">{effect.summary}</p>
           {effect.ui ? (
-            <UiStage scene={source} className="ui-big">
+            <UiStage scene={effect.ui.scene ? source : null} className="ui-big">
               <effect.ui.Component values={values} demo={demo} replay={replay} scene={source} />
             </UiStage>
           ) : (
@@ -191,9 +191,13 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
           </div>
           )}
           <div className="source-bar">
-            <span className="muted">그림: {sourceName}</span>
-            <button onClick={onOpenFile}>내 그림·영상 열기</button>
-            {sourceName !== '샘플' && <button onClick={onResetSource}>샘플로</button>}
+            {(!effect.ui || effect.ui.scene) && (
+              <>
+                <span className="muted">그림: {sourceName}</span>
+                <button onClick={onOpenFile}>내 그림·영상 열기</button>
+                {sourceName !== '샘플' && <button onClick={onResetSource}>샘플로</button>}
+              </>
+            )}
             {effect.ui && <button onClick={() => setReplay((n) => n + 1)}>↻ 다시 보기</button>}
             {effect.ui && (
               <label className="check">

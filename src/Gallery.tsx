@@ -15,10 +15,11 @@ interface Props {
   onOpenFile(): void;
   onResetSource(): void;
   onPick(e: Effect): void;
+  cat: Category;
+  onCat(c: Category): void;
 }
 
-export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick }: Props) {
-  const [cat, setCat] = useState<Category>('image');
+export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick, cat, onCat: setCat }: Props) {
   const [query, setQuery] = useState('');
   const q = query.trim();
   // 작업실에서 영상을 멈추고 돌아와도 카드는 움직이게
@@ -143,7 +144,7 @@ function UiCard({ effect, source, onPick }: { effect: Effect; source: Source; on
   return (
     <div className="card as-div" role="button" tabIndex={0} onClick={onPick} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick()}>
       <div className="thumb">
-        <UiStage scene={source} className="ui-thumb">
+        <UiStage scene={effect.ui!.scene ? source : null} className="ui-thumb">
           <Ui values={vals} demo replay={0} scene={source} />
         </UiStage>
         <span className="thumb-label">시연</span>

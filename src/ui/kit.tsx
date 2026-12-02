@@ -20,6 +20,9 @@ export interface UiProps {
 export interface UiEffectDef {
   groups: { label: string; params: CanvasParam[] }[];
   Component: ComponentType<UiProps>;
+  // true면 무대 뒤에 바탕 그림(샘플 또는 내 그림)을 깐다. 리퀴드 글래스처럼 바탕을 비춰야 하는 부품만.
+  // 없으면 민무늬 무대 (UI 부품은 보통 바탕 그림이 필요 없음)
+  scene?: boolean;
 }
 
 // 바탕 그림: 샘플이면 대사창 없는 배경. 영상이면 프레임마다 다시 그림
@@ -43,7 +46,7 @@ export function SceneCanvas({ scene }: { scene: Source }) {
 }
 
 // 960×540 무대를 부모 폭에 맞춰 줄여 그린다
-export function UiStage({ children, scene, className }: { children: ReactNode; scene: Source; className?: string }) {
+export function UiStage({ children, scene, className }: { children: ReactNode; scene: Source | null; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [k, setK] = useState(0.4);
   useLayoutEffect(() => {
@@ -55,9 +58,9 @@ export function UiStage({ children, scene, className }: { children: ReactNode; s
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={box} className={`ui-stage ${className ?? ''}`} style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
+    <div ref={box} className={`ui-stage ${scene ? '' : 'plain'} ${className ?? ''}`} style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
       <div className="ui-world" style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${k})` }}>
-        <SceneCanvas scene={scene} />
+        {scene && <SceneCanvas scene={scene} />}
         {children}
       </div>
     </div>
