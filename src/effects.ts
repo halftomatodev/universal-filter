@@ -2,10 +2,13 @@
 //   effect.json  사람이 쓴 설명 (카테고리, 요약, 도움말, 원본 출처)
 //   셰이더 효과: pygaki.json (값 목록과 막대 묶음) + shader.glsl (렌파이와 같은 셰이더 코드)
 //   extra.ts (있으면): 렌파이에서 파이썬이 셰이더에 더 넣어 주던 값과 그림 (예: ASCII의 글자 그림)
+//   텍스트 이펙트: textfx.glsl (pygaki 글자 효과·그림 전환 파일 그대로. src/textfx/ 참고)
 //   캔버스 효과: effect.tsx (CPU로 그리는 코드와 값 목록. src/canvasFx.ts 참고)
 // 효과를 더할 때는 폴더만 넣으면 된다 (빌드할 때 모두 읽음).
 import type { CanvasEffectDef } from './canvasFx';
 import type { ShaderExtra } from './renderer';
+import { readEffectFile } from './textfx/shaders';
+import type { TextFxDef } from './textfx/renderer';
 
 export type Category = 'ui' | 'text' | 'image' | 'video';
 export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
@@ -52,6 +55,7 @@ export interface Effect {
   glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌). 캔버스 효과는 빈 글
   fragment: string; // WebGL에서 컴파일할 조각 셰이더. 캔버스 효과는 빈 글
   canvas?: CanvasEffectDef; // 있으면 셰이더 대신 2D 캔버스로 그림
+  text?: TextFxDef; // 있으면 대사창 장면에 렌파이 글자 효과나 그림 전환을 걸어 보여 줌
   extra?: ShaderExtra; // 셰이더에 더 넣을 값과 그림 (effects/<id>/extra.ts, 렌파이에서 파이썬이 하던 일)
 }
 
@@ -75,6 +79,11 @@ interface EffectJson {
   hidden?: string[];
   steps?: string[];
   engines: Record<string, string>;
+  // 텍스트 이펙트만
+  box?: boolean; // 대사창 상자를 그릴지 (기본 그림)
+  cps?: number; // 글자/초 기본값 (기본 30)
+  line?: string; // 보여 줄 대사
+  params?: [string, number, number, string][]; // 효과 파일에 @param이 없는 값의 막대 (u__이름, 최소, 최대, 한글 이름)
 }
 interface PygakiJson {
   prefix: string;
@@ -86,6 +95,7 @@ const effectFiles = import.meta.glob<EffectJson>('../effects/*/effect.json', { e
 const pygakiFiles = import.meta.glob<PygakiJson>('../effects/*/pygaki.json', { eager: true, import: 'default' });
 const glslFiles = import.meta.glob<string>('../effects/*/shader.glsl', { eager: true, query: '?raw', import: 'default' });
 const extraFiles = import.meta.glob<ShaderExtra>('../effects/*/extra.ts', { eager: true, import: 'default' });
+const textFiles = import.meta.glob<string>('../effects/*/textfx.glsl', { eager: true, query: '?raw', import: 'default' });
 const canvasFiles = import.meta.glob<CanvasEffectDef>('../effects/*/effect.tsx', { eager: true, import: 'default' });
 
 const dirOf = (p: string) => p.split('/').slice(-2, -1)[0];
@@ -145,6 +155,31 @@ function makeParams(e: EffectJson, p: PygakiJson): ParamGroup[] {
   }));
 }
 
+// 텍스트 이펙트의 값: 효과 파일의 @param(막대 범위, 한글 이름)과 @set(기본값). 색은 @param 범위가 0 0이고 기본값이 #…
+function textParams(e: EffectJson, fx: ReturnType<typeof readEffectFile>): ParamGroup[] {
+  const hidden = new Set(e.hidden ?? []);
+  const defs = new Map(fx.uniforms);
+  const params: Param[] = [];
+  for (const [key, min, max, label] of [...fx.params, ...(e.params ?? [])]) {
+    const short = key.replace(/^u__/, '');
+    const d = defs.get(key);
+    if (d === undefined || hidden.has(short)) continue;
+    const base = { key: short, uniform: key, label, help: e.help[short] };
+    if (d.startsWith('#')) params.push({ ...base, kind: 'color', def: d.slice(0, 7) });
+    else {
+      const span = max - min;
+      const step = span <= 1 ? 0.01 : span <= 5 ? 0.05 : 1;
+      params.push({ ...base, kind: 'float', def: Number(d), min, max, step, digits: step === 1 ? 0 : 2 });
+    }
+  }
+  const play: Param[] = fx.kind === 'transition'
+    ? [{ key: 'time', uniform: '', label: '걸리는 시간 (초)', kind: 'float', def: fx.time, min: 0.1, max: 3, step: 0.05, digits: 2, help: e.help.time ?? '상자가 다 나타나기까지 걸리는 시간입니다. 렌파이에서는 img_fx.use("이름", 시간)의 시간입니다.' }]
+    : fx.cps
+      ? [{ key: 'cps', uniform: '', label: '글자/초', kind: 'float', def: e.cps ?? 30, min: 2, max: 60, step: 1, digits: 0, help: e.help.cps ?? '1초에 몇 글자씩 나올지입니다. 렌파이 대사의 cps 값과 같습니다.' }]
+      : [];
+  return [{ label: '효과', params }, ...(play.length ? [{ label: '보기', params: play }] : [])];
+}
+
 export const EFFECTS: Effect[] = Object.entries(effectFiles)
   .map(([path, e]): Effect | null => {
     const dir = dirOf(path);
@@ -163,6 +198,12 @@ export const EFFECTS: Effect[] = Object.entries(effectFiles)
     if (cv) {
       const groups = cv.groups.map((g) => ({ label: g.label, params: g.params.map((q) => ({ ...q, uniform: '', help: e.help[q.key] })) }));
       return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: '', fragment: '', canvas: cv } satisfies Effect;
+    }
+    const tf = Object.entries(textFiles).find(([q]) => dirOf(q) === dir)?.[1];
+    if (tf) {
+      const fx = readEffectFile(tf);
+      const groups = textParams(e, fx);
+      return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: tf, fragment: '', text: { fx, box: e.box ?? true, line: e.line } };
     }
     const p = Object.entries(pygakiFiles).find(([q]) => dirOf(q) === dir)?.[1];
     const glsl = Object.entries(glslFiles).find(([q]) => dirOf(q) === dir)?.[1];

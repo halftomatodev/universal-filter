@@ -1,10 +1,23 @@
 // 갤러리와 작업실의 기본 샘플 그림. 저작권 걱정이 없도록 코드로 그린다.
 // 비주얼 노벨 한 장면처럼: 노을 하늘(부드러운 그라데이션 → 디더링이 잘 보임), 산, 건물, 인물 실루엣, 대사창
 
-let cache: HTMLCanvasElement | null = null;
+export const SAMPLE_NAME = '하루';
+export const SAMPLE_LINE = '노을이 지는 걸 보니, 오늘도 끝나 가는구나.';
 
+let cache: HTMLCanvasElement | null = null;
+let bgCache: HTMLCanvasElement | null = null;
+
+// 대사창까지 있는 장면
 export function sampleImage(): HTMLCanvasElement {
-  if (cache) return cache;
+  return (cache ??= drawScene(true));
+}
+
+// 대사창 없는 배경만 (텍스트 이펙트가 그 위에 대사창과 글자를 그림)
+export function sampleBackground(): HTMLCanvasElement {
+  return (bgCache ??= drawScene(false));
+}
+
+function drawScene(withBox: boolean): HTMLCanvasElement {
   const W = 960, H = 540;
   const c = document.createElement('canvas');
   c.width = W;
@@ -84,6 +97,8 @@ export function sampleImage(): HTMLCanvasElement {
   g.ellipse(470, 222, 60, 36, 0, Math.PI, Math.PI * 2);
   g.fill();
 
+  if (!withBox) return c;
+
   // 대사창
   g.fillStyle = 'rgba(20,14,36,0.82)';
   roundRect(g, 60, 400, 840, 120, 14);
@@ -93,12 +108,11 @@ export function sampleImage(): HTMLCanvasElement {
   g.stroke();
   g.fillStyle = '#ffcf8a';
   g.font = 'bold 24px sans-serif';
-  g.fillText('하루', 90, 440);
+  g.fillText(SAMPLE_NAME, 90, 440);
   g.fillStyle = '#ffffff';
   g.font = '24px sans-serif';
-  g.fillText('노을이 지는 걸 보니, 오늘도 끝나 가는구나.', 90, 484);
+  g.fillText(SAMPLE_LINE, 90, 484);
 
-  cache = c;
   return c;
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, defaults, type Effect, type Param, type Values } from './effects';
 import { FxRenderer, sourceSize, type Source } from './renderer';
 import { CanvasFx } from './canvasFx';
+import { TextFxRenderer } from './textfx/renderer';
 import { Footer } from './Footer';
 
 const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
@@ -23,8 +24,8 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const fxCanvas = useRef<HTMLCanvasElement>(null);
   const origCanvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const renderer = useRef<FxRenderer | CanvasFx | null>(null);
-  const kind = effect.canvas ? 'canvas' : 'webgl';
+  const renderer = useRef<FxRenderer | CanvasFx | TextFxRenderer | null>(null);
+  const kind = effect.canvas ? 'canvas' : effect.text ? 'text' : 'webgl';
   const valuesRef = useRef(values);
   valuesRef.current = values;
 
@@ -39,7 +40,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     fc.width = oc.width = Math.round(size[0] * scale);
     fc.height = oc.height = Math.round(size[1] * scale);
     const octx = oc.getContext('2d')!;
-    let r: FxRenderer | CanvasFx;
+    let r: FxRenderer | CanvasFx | TextFxRenderer;
     try {
       // 렌더러는 캔버스 하나에 하나만 (효과를 바꿔도 다시 만들지 않음. 셰이더는 효과마다 기억)
       // 셰이더 효과와 캔버스 효과는 캔버스 자체가 다름 (아래 key). 캔버스가 바뀌었으면 새로 만듦
@@ -47,7 +48,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
         renderer.current.dispose();
         renderer.current = null;
       }
-      r = renderer.current ??= effect.canvas ? new CanvasFx(fc) : new FxRenderer(fc);
+      r = renderer.current ??= effect.canvas ? new CanvasFx(fc) : effect.text ? new TextFxRenderer(fc) : new FxRenderer(fc);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
       return;

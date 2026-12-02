@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, EFFECTS, defaults, type Category, type Effect } from './effects';
 import { sharedRenderer, sourceSize, type Source } from './renderer';
 import { sharedCanvasFx } from './canvasFx';
+import { sharedTextFx } from './textfx/renderer';
 import { Footer } from './Footer';
 
 const THUMB_W = 384;
@@ -93,7 +94,7 @@ function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPi
           ctx.drawImage(source, fit.sx, fit.sy, fit.sw, fit.sh, 0, 0, THUMB_W, THUMB_H);
           return;
         }
-        const r = effect.canvas ? sharedCanvasFx() : sharedRenderer();
+        const r = effect.canvas ? sharedCanvasFx() : effect.text ? sharedTextFx() : sharedRenderer();
         // 큰 그림이면 렌더러 크기를 줄임 (효과의 점 크기 등은 u_model_size 기준이라 모양은 같음)
         const scale = Math.min(1, 960 / size[0]);
         r.canvas.width = Math.round(size[0] * scale);
