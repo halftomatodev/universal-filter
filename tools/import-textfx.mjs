@@ -19,7 +19,7 @@ const engine = path.join(pygaki, 'showpy', 'game', 'ui_kit', 'engine', 'text_eff
 const folder = path.join(pygaki, 'showpy', 'game', 'ui_kit', 'effects');
 const renpy = path.join(pygaki, 'pykaki', 'src', 'fx', 'renpy_textshaders.glsl');
 const want = process.argv.slice(2);
-if (!want.length) want.push('dissolve', 'vibrate', 'bubble', 'blinds', 'karaoke');
+if (!want.length) want.push('dissolve', 'vibrate', 'bubble', 'karaoke');
 
 fs.mkdirSync(path.join(root, 'src', 'textfx'), { recursive: true });
 fs.copyFileSync(engine, path.join(root, 'src', 'textfx', 'text_effects.glsl'));
