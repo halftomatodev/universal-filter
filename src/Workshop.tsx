@@ -5,6 +5,7 @@ import { CanvasFx } from './canvasFx';
 import { isPlainText, TextFxRenderer } from './textfx/renderer';
 import { Footer } from './Footer';
 import { UiStage } from './ui/kit';
+import { GuidePanel } from './guide';
 
 const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
 const MAX_LAYERS = 3; // 겹칠 수 있는 효과 수 (지금 효과 포함)
@@ -26,6 +27,9 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const [error, setError] = useState('');
   const [replay, setReplay] = useState(0);
   const [demo, setDemo] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [flash, setFlash] = useState<string[]>([]); // "직접 해 보기"로 움직이는 슬라이더
+  const tryAnim = useRef({ raf: 0, timer: 0 });
   const fxCanvas = useRef<HTMLCanvasElement>(null);
   const origCanvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -135,6 +139,36 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
       const next = { ...old, [key]: v };
       return effect.canvas?.adjust ? effect.canvas.adjust(next, key) : next;
     });
+  // 가이드의 "직접 해 보기": 슬라이더를 빛내고, 숫자는 지금 값에서 목표 값까지 부드럽게 옮김
+  const tryValues = (target: Values) => {
+    const keys = Object.keys(target).filter((k) => effect.params.some((p) => p.key === k));
+    if (!keys.length) return;
+    const t = tryAnim.current;
+    cancelAnimationFrame(t.raf);
+    clearTimeout(t.timer);
+    setFlash(keys);
+    t.timer = window.setTimeout(() => setFlash([]), 1800);
+    document.querySelector(`.params-scroll [data-param="${keys[0]}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const from = valuesRef.current;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 700);
+      const e = k * (2 - k);
+      setValues((old) => {
+        const next = { ...old };
+        for (const key of keys) {
+          const a = from[key];
+          const b = target[key];
+          next[key] = typeof a === 'number' && typeof b === 'number' && k < 1 ? a + (b - a) * e : b;
+        }
+        return next;
+      });
+      if (k < 1) t.raf = requestAnimationFrame(step);
+    };
+    step(t0);
+  };
+  useEffect(() => () => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.timer)), []);
+
   const changed = effect.params.some((p) => values[p.key] !== p.def);
   const addLayer = (id: string) => {
     const e = STACKABLE.find((x) => x.id === id);
@@ -163,7 +197,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
           <span className="muted"> · {CATEGORIES.find((c) => c.id === effect.category)?.label}</span>
         </div>
         <div className="spacer" />
-        <button disabled title="4주차에 추가합니다">
+        <button className={guide ? 'on' : ''} onClick={() => setGuide((g) => !g)}>
           가이드
         </button>
         {!effect.ui && (
@@ -216,7 +250,9 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
           {source instanceof HTMLVideoElement && <VideoBar video={source} />}
         </section>
 
-        <aside className="params">
+        <aside className={`params ${guide ? 'with-guide' : ''}`}>
+          {guide && <GuidePanel effect={effect} onTry={tryValues} onReset={() => setValues(defaults(effect))} onClose={() => setGuide(false)} />}
+          <div className="params-scroll">
           <div className="params-head">
             <span>매개변수</span>
             <button className="link" disabled={!changed} onClick={() => setValues(defaults(effect))}>
@@ -229,7 +265,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
               {g.params
                 .filter((p) => !p.visibleIf || p.visibleIf(values))
                 .map((p) => (
-                  <ParamRow key={p.key} p={p} values={values} onChange={(v) => setValue(p.key, v)} />
+                  <ParamRow key={p.key} p={p} values={values} flash={flash.includes(p.key)} onChange={(v) => setValue(p.key, v)} />
                 ))}
             </div>
           ))}
@@ -286,6 +322,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
               )}
             </div>
           )}
+          </div>
         </aside>
       </div>
       <Footer effects={[effect, ...layers.map((l) => l.effect)]} />
@@ -367,7 +404,7 @@ function VideoBar({ video }: { video: HTMLVideoElement }) {
   );
 }
 
-function ParamRow({ p, values, onChange }: { p: Param; values: Values; onChange(v: unknown): void }) {
+function ParamRow({ p, values, flash, onChange }: { p: Param; values: Values; flash?: boolean; onChange(v: unknown): void }) {
   const [help, setHelp] = useState(false);
   const value = values[p.key];
   const options = p.optionsFor ? p.optionsFor(values) : p.options ?? [];
@@ -405,7 +442,7 @@ function ParamRow({ p, values, onChange }: { p: Param; values: Values; onChange(
       </div>
     );
   return (
-    <div className={`param ${p.kind}`}>
+    <div className={`param ${p.kind} ${flash ? 'flash' : ''}`} data-param={p.key}>
       <div className="param-head">
         <span className="param-label">{p.label}</span>
         {p.help && (

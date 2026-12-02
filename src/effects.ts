@@ -5,6 +5,7 @@
 //   텍스트 이펙트: textfx.glsl (pygaki 글자 효과·그림 전환 파일 그대로. src/textfx/ 참고)
 //   UI 부품: ui.tsx (React 부품과 슬라이더 목록. src/ui/kit.tsx 참고)
 //   캔버스 효과: effect.tsx (CPU로 그리는 코드와 값 목록. src/canvasFx.ts 참고)
+//   guide.md (있으면): 효과 가이드. 없으면 effect.json으로 짧은 가이드를 만듦 (src/guide.tsx 참고)
 // 효과를 더할 때는 폴더만 넣으면 된다 (빌드할 때 모두 읽음).
 import type { CanvasEffectDef } from './canvasFx';
 import type { ShaderExtra } from './renderer';
@@ -54,6 +55,7 @@ export interface Effect {
   sources: Credit[];
   steps: string[];
   engines: Record<string, string>;
+  guide?: string; // guide.md 원문
   groups: ParamGroup[];
   params: Param[];
   glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌). 캔버스 효과는 빈 글
@@ -104,6 +106,7 @@ const extraFiles = import.meta.glob<ShaderExtra>('../effects/*/extra.ts', { eage
 const textFiles = import.meta.glob<string>('../effects/*/textfx.glsl', { eager: true, query: '?raw', import: 'default' });
 const uiFiles = import.meta.glob<UiEffectDef>('../effects/*/ui.tsx', { eager: true, import: 'default' });
 const canvasFiles = import.meta.glob<CanvasEffectDef>('../effects/*/effect.tsx', { eager: true, import: 'default' });
+const guideFiles = import.meta.glob<string>('../effects/*/guide.md', { eager: true, query: '?raw', import: 'default' });
 
 const dirOf = (p: string) => p.split('/').slice(-2, -1)[0];
 
@@ -206,6 +209,7 @@ export const EFFECTS: Effect[] = Object.entries(effectFiles)
       sources: e.sources ?? [],
       steps: e.steps ?? [],
       engines: e.engines,
+      guide: Object.entries(guideFiles).find(([q]) => dirOf(q) === dir)?.[1],
     };
     const cv = Object.entries(canvasFiles).find(([q]) => dirOf(q) === dir)?.[1];
     if (cv) {
