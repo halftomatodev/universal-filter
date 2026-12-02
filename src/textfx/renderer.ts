@@ -3,7 +3,7 @@
 // 나눠 렌파이와 같은 값(a_text_*, u_text_*, res0 …)을 넘긴다. 그림 전환은 대사창 상자(이름·글 포함)가 나타나는 데 건다.
 // FxRenderer와 같은 모양(canvas, upload, draw, dispose)이라 갤러리와 작업실이 똑같이 부른다.
 import type { Effect, Values } from '../effects';
-import { sampleBackground, sampleImage, SAMPLE_LINE, SAMPLE_NAME } from '../sample';
+import { sampleBackground, sampleImage, sampleNight, SAMPLE_LINE, SAMPLE_NAME } from '../sample';
 import type { Source } from '../renderer';
 import { colorValue, evalSlow, registerTextShader, shaderSource, transitionSource, TRANSITION_VERTEX, type ShaderEffect } from './shaders';
 
@@ -21,6 +21,7 @@ export interface TextFxDef {
   fx: ShaderEffect;
   box: boolean; // 대사창 상자를 그림 (말풍선처럼 스스로 바탕을 그리는 효과는 끔)
   line?: string; // 보여 줄 대사 (없으면 샘플 대사)
+  scene?: boolean; // 그림 전환: 대사창 대신 장면 전체를 지금 그림 → 밤 장면으로
 }
 
 type Uniform = number | number[];
@@ -280,14 +281,25 @@ export class TextFxRenderer {
 
     if (fx.kind === 'transition') {
       // 2) 그림 전환: 비어 있던 자리에 대사창(상자 + 이름 + 글)이 나타남
+      //    scene이면 장면 전체: 지금 그림 → 밤 장면 (영상은 매 프레임 다시 올림)
       const key = `t|${e.id}|${W}x${H}|${line}`;
-      if (this.built !== key) {
+      if (this.built !== key || (def.scene && src instanceof HTMLVideoElement)) {
         const layer = document.createElement('canvas');
         layer.width = W;
         layer.height = H;
-        drawBox(layer.getContext('2d')!, box, u, font, line);
+        const g = layer.getContext('2d')!;
+        if (def.scene) {
+          g.drawImage(bg, 0, 0, W, H);
+          const next = document.createElement('canvas');
+          next.width = W;
+          next.height = H;
+          next.getContext('2d')!.drawImage(sampleNight(), 0, 0, W, H);
+          this.setTextures([layer, next]);
+        } else {
+          drawBox(g, box, u, font, line);
+          this.setTextures([blank(), layer]);
+        }
         this.layer = layer;
-        this.setTextures([blank(), layer]);
         this.built = key;
       }
       const dur = Math.max(0.05, Number(values.time ?? fx.time));

@@ -17,6 +17,71 @@ export function sampleBackground(): HTMLCanvasElement {
   return (bgCache ??= drawScene(false));
 }
 
+let nightCache: HTMLCanvasElement | null = null;
+
+// 같은 동네의 밤 (인물 없음, 달은 왼쪽). 장면 전환 효과가 넘어갈 다음 장면
+export function sampleNight(): HTMLCanvasElement {
+  if (nightCache) return nightCache;
+  const W = 960, H = 540;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+
+  const sky = g.createLinearGradient(0, 0, 0, H * 0.75);
+  sky.addColorStop(0, '#05071a');
+  sky.addColorStop(0.6, '#142a55');
+  sky.addColorStop(1, '#2d4f7a');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+
+  // 별
+  g.fillStyle = '#e8eeff';
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 197.3) % W, y = (i * 83.7) % 300, s = (i % 3) * 0.6 + 0.8;
+    g.fillRect(x, y, s, s);
+  }
+
+  // 달과 달무리
+  const glow = g.createRadialGradient(230, 140, 20, 230, 140, 170);
+  glow.addColorStop(0, 'rgba(220,230,255,0.45)');
+  glow.addColorStop(1, 'rgba(220,230,255,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f4f1dc';
+  g.beginPath();
+  g.arc(230, 140, 46, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#0b1430';
+  g.beginPath();
+  g.arc(252, 128, 42, 0, Math.PI * 2);
+  g.fill();
+
+  const hills = (base: number, amp: number, color: string, seed: number) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 8) g.lineTo(x, base - amp * (Math.sin(x * 0.006 + seed) * 0.6 + Math.sin(x * 0.017 + seed * 2) * 0.4));
+    g.lineTo(W, H);
+    g.fill();
+  };
+  hills(360, 60, '#1c2748', 1);
+  hills(410, 40, '#111833', 4);
+
+  // 건물과 거의 다 켜진 창문, 가운데 큰 탑
+  g.fillStyle = '#080c1c';
+  const blds: [number, number, number][] = [[40, 120, 150], [170, 90, 210], [270, 130, 120], [420, 120, 300], [720, 110, 180], [840, 120, 140]];
+  for (const [x, w, h] of blds) g.fillRect(x, 430 - h + 40, w, h + 200);
+  g.fillStyle = '#ffe9a8';
+  for (const [x, w, h] of blds)
+    for (let yy = 430 - h + 56; yy < 440; yy += 22)
+      for (let xx = x + 10; xx < x + w - 14; xx += 20) if ((xx * 7 + yy * 3) % 5 < 4) g.fillRect(xx, yy, 8, 10);
+
+  g.fillStyle = '#04060f';
+  g.fillRect(0, 470, W, 80);
+  return (nightCache = c);
+}
+
 function drawScene(withBox: boolean): HTMLCanvasElement {
   const W = 960, H = 540;
   const c = document.createElement('canvas');

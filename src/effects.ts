@@ -86,6 +86,7 @@ interface EffectJson {
   box?: boolean; // 대사창 상자를 그릴지 (기본 그림)
   cps?: number; // 글자/초 기본값 (기본 30)
   line?: string; // 보여 줄 대사
+  scene?: boolean; // 그림 전환을 대사창 대신 장면 전체에 (지금 그림 → 다른 장면)
   params?: [string, number, number, string][]; // 효과 파일에 @param이 없는 값의 막대 (u__이름, 최소, 최대, 한글 이름)
 }
 interface PygakiJson {
@@ -212,7 +213,7 @@ export const EFFECTS: Effect[] = Object.entries(effectFiles)
     if (tf) {
       const fx = readEffectFile(tf);
       const groups = textParams(e, fx);
-      return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: tf, fragment: '', text: { fx, box: e.box ?? true, line: e.line } };
+      return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: tf, fragment: '', text: { fx, box: e.box ?? true, line: e.line, scene: e.scene } };
     }
     const p = Object.entries(pygakiFiles).find(([q]) => dirOf(q) === dir)?.[1];
     const glsl = Object.entries(glslFiles).find(([q]) => dirOf(q) === dir)?.[1];
