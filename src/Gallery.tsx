@@ -71,11 +71,12 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick,
   );
 }
 
-// 카드: 효과가 걸린 미리보기가 계속 움직이고, 마우스를 올리면 원본을 보여 줌
+// 카드: 효과가 걸린 미리보기가 계속 움직이고, 마우스를 올리면 원본을 보여 줌 (텍스트 이펙트는 원본과 비교하지 않음)
 function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPick(): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [hover, setHover] = useState(false);
   const [error, setError] = useState('');
+  const compare = !effect.text;
   const hoverRef = useRef(hover);
   hoverRef.current = hover;
 
@@ -96,7 +97,7 @@ function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPi
       try {
         const size = sourceSize(source);
         const fit = cover(size, [THUMB_W, THUMB_H]);
-        if (hoverRef.current) {
+        if (compare && hoverRef.current) {
           ctx.drawImage(source, fit.sx, fit.sy, fit.sw, fit.sh, 0, 0, THUMB_W, THUMB_H);
           return;
         }
@@ -118,13 +119,13 @@ function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPi
       cancelAnimationFrame(raf);
       io.disconnect();
     };
-  }, [effect, source]);
+  }, [effect, source, compare]);
 
   return (
     <button className="card" onClick={onPick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <div className="thumb">
         <canvas ref={canvas} width={THUMB_W} height={THUMB_H} />
-        <span className="thumb-label">{hover ? '원본' : '효과'}</span>
+        {compare && <span className="thumb-label">{hover ? '원본' : '효과'}</span>}
         {error && <div className="thumb-error">{error}</div>}
       </div>
       <div className="card-body">
