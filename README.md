@@ -21,9 +21,10 @@ PowerShell에서 `npm`이 아무 말 없이 끝나면, `PATH` 앞쪽에 `npm`이
 
 | 자리 | 내용 |
 |---|---|
-| `effects/<id>/effect.json` | 사람이 쓰는 설명: 카테고리(ui·image·video), 요약, 느낌 단어, 슬라이더 도움말, 구현 단계 |
+| `effects/<id>/effect.json` | 사람이 쓰는 설명: 카테고리(ui·text·image·video), 요약, 느낌 단어, 슬라이더 도움말, 구현 단계 |
 | `effects/<id>/pygaki.json` | pygaki에서 가져온 값 목록과 슬라이더 묶음 (고치지 않음) |
 | `effects/<id>/shader.glsl` | 셰이더 코드. 렌파이와 같은 코드를 WebGL에서 그대로 돌림 |
+| `effects/<id>/effect.tsx` | 캔버스 효과(셰이더 대신 CPU로 그림. 예: gameboy2). 있으면 pygaki.json·shader.glsl 대신 씀 |
 | `src/renderer.ts` | 렌파이가 넣어 주는 값(`tex0`, `u_time`, `u_model_size` …)을 똑같이 넣어 그리는 WebGL 렌더러 |
 | `src/effects.ts` | 효과 폴더 읽기, `shader.glsl` → 조각 셰이더 합치기, 값 → uniform |
 | `tools/import-pygaki.mjs` | pygaki의 `screen_fx/shader_list.json`에서 효과 폴더 만들기 |
@@ -38,4 +39,4 @@ node tools/import-pygaki.mjs [shader_list.json 경로] glitch filmgrain
 
 ## 라이선스
 
-효과 셰이더는 pygaki(MIT)에서 가져왔다. 효과마다 원래 출처는 `effect.json`의 `source`에 있다.
+효과 셰이더는 pygaki(MIT)에서 가져왔다. 효과마다 원본 출처(링크)는 `effect.json`의 `sources`에 있고, 사이트 맨 아래에 보인다.

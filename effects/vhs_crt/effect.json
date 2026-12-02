@@ -5,7 +5,7 @@
   "summary": "낡은 브라운관 TV에 비디오테이프를 튼 것처럼, 주사선·휘어진 화면·지직거림을 더합니다.",
   "tags": ["옛날", "레트로", "비디오", "브라운관", "TV", "주사선", "노이즈"],
   "level": "어려움",
-  "source": "pygaki screen_fx/vhs_crt (MIT). 원본: VHS and CRT monitor effect (godotshaders.com, CC0)",
+  "sources": [{"title": "VHS and CRT monitor effect", "author": "godotshaders.com", "license": "CC0", "url": "https://godotshaders.com/shader/vhs-and-crt-monitor-effect/"}],
   "help": {
     "strength": "0이면 원본, 1이면 효과가 전부 걸립니다.",
     "brightness": "주사선 때문에 어두워진 화면을 다시 밝힙니다.",

@@ -1,12 +1,14 @@
 // 효과 폴더(effects/<id>/)를 읽어 앱이 쓰는 모양으로 바꾼다.
-//   effect.json  사람이 쓴 설명 (카테고리, 요약, 도움말)
-//   pygaki.json  pygaki에서 가져온 값 목록과 막대 묶음
-//   shader.glsl  렌파이와 같은 셰이더 코드
+//   effect.json  사람이 쓴 설명 (카테고리, 요약, 도움말, 원본 출처)
+//   셰이더 효과: pygaki.json (값 목록과 막대 묶음) + shader.glsl (렌파이와 같은 셰이더 코드)
+//   캔버스 효과: effect.tsx (CPU로 그리는 코드와 값 목록. src/canvasFx.ts 참고)
 // 효과를 더할 때는 폴더만 넣으면 된다 (빌드할 때 모두 읽음).
+import type { CanvasEffectDef } from './canvasFx';
 
-export type Category = 'ui' | 'image' | 'video';
+export type Category = 'ui' | 'text' | 'image' | 'video';
 export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
-  { id: 'ui', label: 'UI', hint: '대사창, 버튼, 글자에 거는 효과' },
+  { id: 'ui', label: 'UI', hint: '버튼, 토스트, 메뉴, 카드 같은 화면 부품과 그 움직임' },
+  { id: 'text', label: '텍스트 이펙트', hint: '대사창 글자, 이름표에 거는 효과' },
   { id: 'image', label: '이미지', hint: '배경이나 인물 그림 한 장에 거는 효과' },
   { id: 'video', label: '영상', hint: '시간에 따라 움직이는 화면 전체 효과' },
 ];
@@ -23,6 +25,9 @@ export interface Param {
   step?: number;
   digits?: number;
   options?: [unknown, string][]; // 화면에 보일 고르기 (값, 글)
+  optionsFor?(v: Values): [unknown, string][]; // 다른 값에 따라 바뀌는 고르기 (options 대신)
+  select?: boolean; // 고르기가 많으면 버튼 대신 펼침 목록으로
+  visibleIf?(v: Values): boolean; // 다른 값에 따라 숨김
   choices?: unknown[]; // 셰이더로 갈 때의 차례 (pygaki PARAMS의 고를 수 있는 값). 고른 값의 번호가 uniform 값
   help?: string;
 }
@@ -37,13 +42,22 @@ export interface Effect {
   summary: string;
   tags: string[];
   level: string;
-  source: string;
+  sources: Credit[];
   steps: string[];
   engines: Record<string, string>;
   groups: ParamGroup[];
   params: Param[];
-  glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌)
-  fragment: string; // WebGL에서 컴파일할 조각 셰이더
+  glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌). 캔버스 효과는 빈 글
+  fragment: string; // WebGL에서 컴파일할 조각 셰이더. 캔버스 효과는 빈 글
+  canvas?: CanvasEffectDef; // 있으면 셰이더 대신 2D 캔버스로 그림
+}
+
+// 효과의 원본 출처 (사이트 아래에 링크로 보여 줌)
+export interface Credit {
+  title: string;
+  author?: string;
+  license?: string;
+  url: string;
 }
 
 interface EffectJson {
@@ -53,7 +67,7 @@ interface EffectJson {
   summary: string;
   tags: string[];
   level: string;
-  source: string;
+  sources: Credit[];
   help: Record<string, string>;
   hidden?: string[];
   steps?: string[];
@@ -68,6 +82,7 @@ interface PygakiJson {
 const effectFiles = import.meta.glob<EffectJson>('../effects/*/effect.json', { eager: true, import: 'default' });
 const pygakiFiles = import.meta.glob<PygakiJson>('../effects/*/pygaki.json', { eager: true, import: 'default' });
 const glslFiles = import.meta.glob<string>('../effects/*/shader.glsl', { eager: true, query: '?raw', import: 'default' });
+const canvasFiles = import.meta.glob<CanvasEffectDef>('../effects/*/effect.tsx', { eager: true, import: 'default' });
 
 const dirOf = (p: string) => p.split('/').slice(-2, -1)[0];
 
@@ -129,23 +144,31 @@ function makeParams(e: EffectJson, p: PygakiJson): ParamGroup[] {
 export const EFFECTS: Effect[] = Object.entries(effectFiles)
   .map(([path, e]) => {
     const dir = dirOf(path);
-    const p = Object.entries(pygakiFiles).find(([q]) => dirOf(q) === dir)?.[1];
-    const glsl = Object.entries(glslFiles).find(([q]) => dirOf(q) === dir)?.[1];
-    if (!p || !glsl) {
-      console.warn(`효과 폴더 ${dir}에 pygaki.json 또는 shader.glsl이 없어요`);
-      return null;
-    }
-    const groups = makeParams(e, p);
-    return {
+    const base = {
       id: e.id,
       name: e.name,
       category: e.category,
       summary: e.summary,
       tags: e.tags,
       level: e.level,
-      source: e.source,
+      sources: e.sources ?? [],
       steps: e.steps ?? [],
       engines: e.engines,
+    };
+    const cv = Object.entries(canvasFiles).find(([q]) => dirOf(q) === dir)?.[1];
+    if (cv) {
+      const groups = cv.groups.map((g) => ({ label: g.label, params: g.params.map((q) => ({ ...q, uniform: '', help: e.help[q.key] })) }));
+      return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: '', fragment: '', canvas: cv } satisfies Effect;
+    }
+    const p = Object.entries(pygakiFiles).find(([q]) => dirOf(q) === dir)?.[1];
+    const glsl = Object.entries(glslFiles).find(([q]) => dirOf(q) === dir)?.[1];
+    if (!p || !glsl) {
+      console.warn(`효과 폴더 ${dir}에 effect.tsx, 또는 pygaki.json과 shader.glsl이 없어요`);
+      return null;
+    }
+    const groups = makeParams(e, p);
+    return {
+      ...base,
       groups,
       params: groups.flatMap((g) => g.params),
       glsl,

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, EFFECTS, defaults, type Category, type Effect } from './effects';
 import { sharedRenderer, sourceSize, type Source } from './renderer';
+import { sharedCanvasFx } from './canvasFx';
+import { Footer } from './Footer';
 
 const THUMB_W = 384;
 const THUMB_H = 216;
@@ -27,7 +29,7 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick 
     <div className="gallery">
       <header className="topbar">
         <div className="brand">
-          Universal Filter <span className="ver">프로토타입 1주차</span>
+          Universal Filter <span className="ver">프로토타입 2주차</span>
         </div>
         <input className="search" placeholder="느낌으로 찾기 (예: 옛날, 인쇄, 도트)" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="source-pick">
@@ -57,6 +59,7 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick 
           ))}
         </div>
       )}
+      <Footer effects={EFFECTS} />
     </div>
   );
 }
@@ -90,7 +93,7 @@ function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPi
           ctx.drawImage(source, fit.sx, fit.sy, fit.sw, fit.sh, 0, 0, THUMB_W, THUMB_H);
           return;
         }
-        const r = sharedRenderer();
+        const r = effect.canvas ? sharedCanvasFx() : sharedRenderer();
         // 큰 그림이면 렌더러 크기를 줄임 (효과의 점 크기 등은 u_model_size 기준이라 모양은 같음)
         const scale = Math.min(1, 960 / size[0]);
         r.canvas.width = Math.round(size[0] * scale);

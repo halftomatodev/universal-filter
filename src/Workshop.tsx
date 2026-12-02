@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, defaults, type Effect, type Param, type Values } from './effects';
 import { FxRenderer, sourceSize, type Source } from './renderer';
+import { CanvasFx } from './canvasFx';
+import { Footer } from './Footer';
 
 const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
 
@@ -21,7 +23,8 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const fxCanvas = useRef<HTMLCanvasElement>(null);
   const origCanvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const renderer = useRef<FxRenderer | null>(null);
+  const renderer = useRef<FxRenderer | CanvasFx | null>(null);
+  const kind = effect.canvas ? 'canvas' : 'webgl';
   const valuesRef = useRef(values);
   valuesRef.current = values;
 
@@ -36,10 +39,15 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     fc.width = oc.width = Math.round(size[0] * scale);
     fc.height = oc.height = Math.round(size[1] * scale);
     const octx = oc.getContext('2d')!;
-    let r: FxRenderer;
+    let r: FxRenderer | CanvasFx;
     try {
       // 렌더러는 캔버스 하나에 하나만 (효과를 바꿔도 다시 만들지 않음. 셰이더는 효과마다 기억)
-      r = renderer.current ??= new FxRenderer(fc);
+      // 셰이더 효과와 캔버스 효과는 캔버스 자체가 다름 (아래 key). 캔버스가 바뀌었으면 새로 만듦
+      if (renderer.current && renderer.current.canvas !== fc) {
+        renderer.current.dispose();
+        renderer.current = null;
+      }
+      r = renderer.current ??= effect.canvas ? new CanvasFx(fc) : new FxRenderer(fc);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
       return;
@@ -111,8 +119,13 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     }, 'image/png');
   };
 
-  const setValue = (key: string, v: unknown) => setValues((old) => ({ ...old, [key]: v }));
+  const setValue = (key: string, v: unknown) =>
+    setValues((old) => {
+      const next = { ...old, [key]: v };
+      return effect.canvas?.adjust ? effect.canvas.adjust(next, key) : next;
+    });
   const changed = effect.params.some((p) => values[p.key] !== p.def);
+  const Extras = effect.canvas?.Extras;
 
   return (
     <div className="workshop">
@@ -137,7 +150,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
         <section className="ws-main">
           <p className="ws-summary">{effect.summary}</p>
           <div className="stage" ref={stage} onPointerDown={dragSplit}>
-            <canvas ref={fxCanvas} className="fx" />
+            <canvas key={kind} ref={fxCanvas} className="fx" />
             <canvas ref={origCanvas} className="orig" style={{ clipPath: `inset(0 ${(1 - split) * 100}% 0 0)` }} />
             <div className="split-line" style={{ left: `${split * 100}%` }}>
               <div className="split-knob" />
@@ -154,7 +167,6 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
             <span className="spacer" />
             <span className="muted small">선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다</span>
           </div>
-          <div className="source-note muted small">출처: {effect.source}</div>
         </section>
 
         <aside className="params">
@@ -167,19 +179,25 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
           {effect.groups.map((g) => (
             <div key={g.label} className="group">
               <div className="group-label">{g.label}</div>
-              {g.params.map((p) => (
-                <ParamRow key={p.key} p={p} value={values[p.key]} onChange={(v) => setValue(p.key, v)} />
-              ))}
+              {g.params
+                .filter((p) => !p.visibleIf || p.visibleIf(values))
+                .map((p) => (
+                  <ParamRow key={p.key} p={p} values={values} onChange={(v) => setValue(p.key, v)} />
+                ))}
             </div>
           ))}
+          {Extras && <Extras values={values} setValues={setValues} source={source} name={effect.name} />}
         </aside>
       </div>
+      <Footer effects={[effect]} />
     </div>
   );
 }
 
-function ParamRow({ p, value, onChange }: { p: Param; value: unknown; onChange(v: unknown): void }) {
+function ParamRow({ p, values, onChange }: { p: Param; values: Values; onChange(v: unknown): void }) {
   const [help, setHelp] = useState(false);
+  const value = values[p.key];
+  const options = p.optionsFor ? p.optionsFor(values) : p.options ?? [];
   const isDefault = value === p.def;
   let field: React.ReactNode;
   if (p.kind === 'float' || p.kind === 'resolution') {
@@ -191,11 +209,21 @@ function ParamRow({ p, value, onChange }: { p: Param; value: unknown; onChange(v
       </div>
     );
   } else if (p.kind === 'bool') field = <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
-  else if (p.kind === 'color') field = <input type="color" value={String(value).slice(0, 7)} onChange={(e) => onChange(e.target.value)} />;
+  else if (p.kind === 'color') field = <ColorField value={String(value)} onChange={onChange} />;
+  else if (p.select)
+    field = (
+      <select className="select" value={String(value)} onChange={(e) => onChange(options.find(([v]) => String(v) === e.target.value)?.[0])}>
+        {options.map(([v, label]) => (
+          <option key={String(v)} value={String(v)}>
+            {label}
+          </option>
+        ))}
+      </select>
+    );
   else
     field = (
       <div className="seg">
-        {(p.options ?? []).map(([v, label]) => (
+        {options.map(([v, label]) => (
           <button key={String(v)} className={JSON.stringify(v) === JSON.stringify(value) ? 'on' : ''} onClick={() => onChange(v)}>
             {label}
           </button>
@@ -222,5 +250,35 @@ function ParamRow({ p, value, onChange }: { p: Param; value: unknown; onChange(v
       {p.kind !== 'bool' && p.kind !== 'color' && field}
       {help && <div className="help">{p.help}</div>}
     </div>
+  );
+}
+
+// 색 고르기 + 헥스 코드 칸 (#abc, abcdef 도 받음)
+function ColorField({ value, onChange }: { value: string; onChange(v: string): void }) {
+  const [text, setText] = useState<string | null>(null);
+  const norm = (t: string) => {
+    t = t.trim().toLowerCase();
+    if (t[0] !== '#') t = '#' + t;
+    if (/^#[0-9a-f]{3}$/.test(t)) t = '#' + [1, 2, 3].map((i) => t[i] + t[i]).join('');
+    return /^#[0-9a-f]{6}$/.test(t) ? t : null;
+  };
+  const shown = text ?? value.slice(0, 7);
+  return (
+    <span className="color-field">
+      <input
+        type="text"
+        className={`hex ${text !== null && !norm(text) ? 'bad' : ''}`}
+        maxLength={7}
+        spellCheck={false}
+        value={shown}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = norm(e.target.value);
+          if (n) onChange(n);
+        }}
+        onBlur={() => setText(null)}
+      />
+      <input type="color" value={value.slice(0, 7)} onChange={(e) => (setText(null), onChange(e.target.value))} />
+    </span>
   );
 }

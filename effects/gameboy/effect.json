@@ -5,7 +5,7 @@
   "summary": "옛 휴대용 게임기의 초록빛 LCD처럼, 큰 점과 4가지 색으로만 다시 그립니다.",
   "tags": ["옛날", "레트로", "픽셀", "도트", "디더링", "LCD"],
   "level": "보통",
-  "source": "pygaki screen_fx/gameboy (MIT). 참고: Retro dither (tcmug, CC0), Gameboy Classic Shader (Harlequin, GPL v3, 생각만 참고)",
+  "sources": [{"title": "Retro dither", "author": "tcmug", "license": "CC0", "url": "https://godotshaders.com/shader/retro-dither/"}, {"title": "Gameboy Classic Shader", "author": "Harlequin", "license": "GPL v3, 생각만 참고", "url": "https://github.com/HarlequinVG/shaders/tree/master/gameboy_shader"}],
   "help": {
     "strength": "0이면 원본, 1이면 효과가 전부 걸립니다. 사이 값은 둘을 섞습니다.",
     "mode": "디더링은 두 색의 점을 섞어 중간 밝기를 흉내 내고, 픽셀화는 가장 가까운 색으로 딱 끊습니다.",
