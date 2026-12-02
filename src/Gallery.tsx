@@ -21,6 +21,10 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick 
   const [cat, setCat] = useState<Category>('image');
   const [query, setQuery] = useState('');
   const q = query.trim();
+  // 작업실에서 영상을 멈추고 돌아와도 카드는 움직이게
+  useEffect(() => {
+    if (source instanceof HTMLVideoElement && source.paused) source.play().catch(() => {});
+  }, [source]);
   // 검색어가 있으면 모든 카테고리에서 찾음 (이름, 요약, 느낌 단어)
   const shown = useMemo(
     () => EFFECTS.filter((e) => (q ? [e.name, e.summary, ...e.tags].some((s) => s.includes(q)) : e.category === cat)),

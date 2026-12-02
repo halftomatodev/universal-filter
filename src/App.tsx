@@ -29,6 +29,16 @@ function loadFile(file: File): Promise<Source> {
   );
 }
 
+// 더 쓰지 않는 원본을 놓아줌: 영상은 멈추고, 파일을 가리키던 주소는 지워 메모리를 돌려받음
+function release(s: Source) {
+  if (s instanceof HTMLVideoElement) {
+    s.pause();
+    URL.revokeObjectURL(s.src);
+    s.removeAttribute('src');
+    s.load();
+  } else if (s instanceof HTMLImageElement && s.src.startsWith('blob:')) URL.revokeObjectURL(s.src);
+}
+
 export function App() {
   const [source, setSource] = useState<Source>(() => sampleImage());
   const [sourceName, setSourceName] = useState('샘플');
@@ -41,7 +51,7 @@ export function App() {
     if (!/^(image|video)\//.test(f.type)) return setNotice('그림이나 영상 파일만 열 수 있어요');
     try {
       const s = await loadFile(f);
-      if (source instanceof HTMLVideoElement) source.pause();
+      release(source);
       setSource(s);
       setSourceName(f.name);
       setNotice('');
@@ -50,7 +60,7 @@ export function App() {
     }
   };
   const resetSource = () => {
-    if (source instanceof HTMLVideoElement) source.pause();
+    release(source);
     setSource(sampleImage());
     setSourceName('샘플');
   };

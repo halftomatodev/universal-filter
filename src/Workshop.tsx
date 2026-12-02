@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES, defaults, type Effect, type Param, type Values } from './effects';
-import { FxRenderer, sourceSize, type Source } from './renderer';
+import { CATEGORIES, EFFECTS, defaults, type Effect, type Param, type Values } from './effects';
+import { FxRenderer, sourceSize, type Layer, type Source } from './renderer';
 import { CanvasFx } from './canvasFx';
 import { TextFxRenderer } from './textfx/renderer';
 import { Footer } from './Footer';
 import { UiStage } from './ui/kit';
 
 const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
+const MAX_LAYERS = 3; // 겹칠 수 있는 효과 수 (지금 효과 포함)
+// 겹칠 수 있는 효과: 셰이더로 그리는 이미지·영상 효과
+const STACKABLE = EFFECTS.filter((e) => !e.canvas && !e.text && !e.ui);
 
 interface Props {
   effect: Effect;
@@ -21,7 +24,6 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const [values, setValues] = useState<Values>(() => defaults(effect));
   const [split, setSplit] = useState(0.5);
   const [error, setError] = useState('');
-  const [playing, setPlaying] = useState(true);
   const [replay, setReplay] = useState(0);
   const [demo, setDemo] = useState(false);
   const fxCanvas = useRef<HTMLCanvasElement>(null);
@@ -31,6 +33,12 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const kind = effect.canvas ? 'canvas' : effect.text ? 'text' : 'webgl';
   const valuesRef = useRef(values);
   valuesRef.current = values;
+  // 지금 효과 위에 더 건 효과들 (셰이더 효과만)
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const [openLayer, setOpenLayer] = useState(-1);
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
+  const canStack = kind === 'webgl' && !effect.ui;
 
   useEffect(() => setValues(defaults(effect)), [effect]);
 
@@ -67,7 +75,9 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
       try {
         const sz = sourceSize(source);
         r.upload(source);
-        r.draw(effect, valuesRef.current, (now - t0) / 1000, sz);
+        const time = (now - t0) / 1000;
+        if (r instanceof FxRenderer && layersRef.current.length) r.drawLayers([{ effect, values: valuesRef.current }, ...layersRef.current], time, sz);
+        else r.draw(effect, valuesRef.current, time, sz);
         if (isVideo || !drewOrig) {
           octx.drawImage(source, 0, 0, oc.width, oc.height);
           drewOrig = true;
@@ -88,12 +98,6 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     },
     [],
   );
-
-  useEffect(() => {
-    if (!(source instanceof HTMLVideoElement)) return;
-    if (playing) source.play().catch(() => setPlaying(false));
-    else source.pause();
-  }, [playing, source]);
 
   // 전후 비교 선 끌기
   const dragSplit = (ev: React.PointerEvent) => {
@@ -130,6 +134,20 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
       return effect.canvas?.adjust ? effect.canvas.adjust(next, key) : next;
     });
   const changed = effect.params.some((p) => values[p.key] !== p.def);
+  const addLayer = (id: string) => {
+    const e = STACKABLE.find((x) => x.id === id);
+    if (!e) return;
+    setLayers((ls) => [...ls, { effect: e, values: defaults(e) }]);
+    setOpenLayer(layers.length);
+  };
+  const setLayerValue = (i: number, key: string, v: unknown) =>
+    setLayers((ls) => ls.map((l, j) => (j === i ? { ...l, values: { ...l.values, [key]: v } } : l)));
+  const moveLayer = (i: number, d: number) =>
+    setLayers((ls) => {
+      const next = [...ls];
+      [next[i], next[i + d]] = [next[i + d], next[i]];
+      return next;
+    });
   const Extras = effect.canvas?.Extras;
 
   return (
@@ -176,7 +194,6 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
             <span className="muted">그림: {sourceName}</span>
             <button onClick={onOpenFile}>내 그림·영상 열기</button>
             {sourceName !== '샘플' && <button onClick={onResetSource}>샘플로</button>}
-            {source instanceof HTMLVideoElement && <button onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ 멈춤' : '▶ 재생'}</button>}
             {effect.ui && <button onClick={() => setReplay((n) => n + 1)}>↻ 다시 보기</button>}
             {effect.ui && (
               <label className="check">
@@ -186,6 +203,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
             <span className="spacer" />
             <span className="muted small">{effect.ui ? '부품을 직접 누르고 마우스를 올려 보세요 · 바탕 그림을 끌어 놓아 바꿀 수 있습니다' : '선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다'}</span>
           </div>
+          {source instanceof HTMLVideoElement && <VideoBar video={source} />}
         </section>
 
         <aside className="params">
@@ -206,9 +224,135 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
             </div>
           ))}
           {Extras && <Extras values={values} setValues={setValues} source={source} name={effect.name} />}
+          {canStack && (
+            <div className="stack">
+              <div className="params-head">
+                <span>효과 겹치기</span>
+                <span className="muted small">
+                  {1 + layers.length} / {MAX_LAYERS}
+                </span>
+              </div>
+              <p className="muted small">위 효과의 결과에 아래 효과를 차례로 한 번 더 겁니다. 순서를 바꾸면 결과도 바뀝니다.</p>
+              <div className="stack-item base">1. {effect.name}</div>
+              {layers.map((l, i) => (
+                <div key={i} className="stack-layer">
+                  <div className="stack-item">
+                    <button className="link stack-name" onClick={() => setOpenLayer(openLayer === i ? -1 : i)}>
+                      {openLayer === i ? '▾' : '▸'} {i + 2}. {l.effect.name}
+                    </button>
+                    <span className="spacer" />
+                    <button className="icon" title="위로" disabled={i === 0} onClick={() => (moveLayer(i, -1), setOpenLayer(i - 1))}>
+                      ↑
+                    </button>
+                    <button className="icon" title="아래로" disabled={i === layers.length - 1} onClick={() => (moveLayer(i, 1), setOpenLayer(i + 1))}>
+                      ↓
+                    </button>
+                    <button className="icon" title="빼기" onClick={() => (setLayers((ls) => ls.filter((_, j) => j !== i)), setOpenLayer(-1))}>
+                      ✕
+                    </button>
+                  </div>
+                  {openLayer === i &&
+                    l.effect.groups.map((g) => (
+                      <div key={g.label} className="group">
+                        <div className="group-label">{g.label}</div>
+                        {g.params
+                          .filter((p) => !p.visibleIf || p.visibleIf(l.values))
+                          .map((p) => (
+                            <ParamRow key={p.key} p={p} values={l.values} onChange={(v) => setLayerValue(i, p.key, v)} />
+                          ))}
+                      </div>
+                    ))}
+                </div>
+              ))}
+              {1 + layers.length < MAX_LAYERS && (
+                <select className="select" value="" onChange={(e) => addLayer(e.target.value)}>
+                  <option value="">+ 효과 더하기…</option>
+                  {STACKABLE.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
         </aside>
       </div>
-      <Footer effects={[effect]} />
+      <Footer effects={[effect, ...layers.map((l) => l.effect)]} />
+    </div>
+  );
+}
+
+// 내 영상 재생바: 재생·멈춤(스페이스바), 원하는 곳으로 옮기기, 시간, 빠르기
+function VideoBar({ video }: { video: HTMLVideoElement }) {
+  const [playing, setPlaying] = useState(!video.paused);
+  const [time, setTime] = useState(video.currentTime);
+  const [rate, setRate] = useState(video.playbackRate);
+  const dur = Number.isFinite(video.duration) ? video.duration : 0;
+
+  useEffect(() => {
+    // 작업실에 들어오면 재생. 브라우저가 막으면 멈춘 채로 둠
+    video.play().catch(() => {});
+    const sync = () => setPlaying(!video.paused);
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    let raf = 0;
+    const tick = () => {
+      setTime(video.currentTime);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.code !== 'Space' || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(t.tagName)) return;
+      e.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      video.removeEventListener('play', sync);
+      video.removeEventListener('pause', sync);
+      window.removeEventListener('keydown', key);
+      cancelAnimationFrame(raf);
+    };
+  }, [video]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = () => (video.paused ? video.play().catch(() => {}) : video.pause());
+  const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  return (
+    <div className="video-bar">
+      <button className="play" onClick={toggle} title="스페이스바로도 됩니다">
+        {playing ? '❚❚' : '▶'}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={dur || 1}
+        step={0.01}
+        value={Math.min(time, dur || 1)}
+        onChange={(e) => {
+          video.currentTime = Number(e.target.value);
+          setTime(video.currentTime);
+        }}
+      />
+      <span className="num">
+        {fmt(time)} / {fmt(dur)}
+      </span>
+      <select
+        className="select"
+        value={rate}
+        title="재생 빠르기"
+        onChange={(e) => {
+          video.playbackRate = Number(e.target.value);
+          setRate(video.playbackRate);
+        }}
+      >
+        {[0.25, 0.5, 1, 1.5, 2].map((r) => (
+          <option key={r} value={r}>
+            {r}배
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

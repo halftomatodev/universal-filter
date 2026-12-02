@@ -16,17 +16,34 @@ export interface ShaderExtraOut {
 export type ShaderExtra = (values: Values, modelSize: [number, number]) => ShaderExtraOut;
 
 // 렌파이의 꼭짓점 셰이더와 같은 좌표: v_tex_coord는 왼쪽 위가 (0, 0)
+// uf_flip: 효과를 겹칠 때 중간 결과(프레임버퍼)에는 위아래를 뒤집어 그린다. 그래야 다음 효과가 읽을 때 그림과 같은 방향
 const VERTEX = `attribute vec2 a_position;
+uniform float uf_flip;
 varying vec2 v_tex_coord;
 void main() {
     v_tex_coord = vec2(a_position.x * 0.5 + 0.5, 0.5 - a_position.y * 0.5);
-    gl_Position = vec4(a_position, 0.0, 1.0);
+    gl_Position = vec4(a_position.x, a_position.y * uf_flip, 0.0, 1.0);
 }
 `;
+
+// 겹치기에 쓰는 효과 하나와 그 값
+export interface Layer {
+  effect: Effect;
+  values: Values;
+}
 
 interface Program {
   prog: WebGLProgram;
   uniforms: { loc: WebGLUniformLocation; name: string; type: number }[];
+  flip: WebGLUniformLocation | null;
+}
+
+// 효과를 겹칠 때 중간 결과를 담는 그림 (텍스처를 붙인 프레임버퍼)
+interface Target {
+  fb: WebGLFramebuffer;
+  tex: WebGLTexture;
+  w: number;
+  h: number;
 }
 
 
@@ -37,6 +54,8 @@ export class FxRenderer {
   uploaded: Source | null = null;
   // extra.ts가 준 그림을 올려 둔 텍스처 (uniform 이름별)
   extraTex = new Map<string, { tex: WebGLTexture; image: HTMLCanvasElement | null }>();
+  // 효과를 겹칠 때 번갈아 쓰는 중간 그림 두 장 (A에 그리고 B가 읽고, 다음엔 바꿔서)
+  targets: Target[] = [];
 
   constructor(public canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true });
@@ -76,7 +95,7 @@ export class FxRenderer {
       const u = gl.getActiveUniform(prog, n)!;
       uniforms.push({ loc: gl.getUniformLocation(prog, u.name)!, name: u.name, type: u.type });
     }
-    const p = { prog, uniforms };
+    const p = { prog, uniforms, flip: gl.getUniformLocation(prog, 'uf_flip') };
     this.programs.set(e.id, p);
     return p;
   }
@@ -95,6 +114,50 @@ export class FxRenderer {
 
   // modelSize = 원본 그림 크기 (렌파이의 u_model_size). 캔버스가 더 작아도 효과의 모양은 같음
   draw(e: Effect, values: Values, time: number, modelSize: [number, number]) {
+    this.drawLayers([{ effect: e, values }], time, modelSize);
+  }
+
+  // 효과 여러 개를 차례로 건다. 앞 효과의 결과가 다음 효과의 tex0(원본 그림)이 된다.
+  // 중간 결과는 프레임버퍼 두 장에 번갈아 그리고(핑퐁), 마지막 효과만 화면 캔버스에 그린다
+  drawLayers(layers: Layer[], time: number, modelSize: [number, number]) {
+    const gl = this.gl;
+    let input = this.texture;
+    layers.forEach((l, i) => {
+      const last = i === layers.length - 1;
+      const t = last ? null : this.target(i % 2);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null);
+      this.pass(l.effect, l.values, time, modelSize, input, !last);
+      if (t) input = t.tex;
+    });
+  }
+
+  private target(n: number): Target {
+    const gl = this.gl;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    let t = this.targets[n];
+    if (!t) {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fb = gl.createFramebuffer()!;
+      t = this.targets[n] = { fb, tex, w: 0, h: 0 };
+    }
+    if (t.w !== w || t.h !== h) {
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+      t.w = w;
+      t.h = h;
+    }
+    return t;
+  }
+
+  private pass(e: Effect, values: Values, time: number, modelSize: [number, number], input: WebGLTexture, flip: boolean) {
     const gl = this.gl;
     const p = this.program(e);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -102,8 +165,9 @@ export class FxRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.BLEND);
     gl.useProgram(p.prog);
+    gl.uniform1f(p.flip, flip ? -1 : 1);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.bindTexture(gl.TEXTURE_2D, input);
     const vals = uniformValues(e, values, modelSize);
     const extra = e.extra?.(values, modelSize);
     for (const [k, a] of Object.entries(extra?.uniforms ?? {})) vals.set(k, a);

@@ -542,3 +542,66 @@ label.check {
 .card.as-div:focus-visible {
   border-color: var(--accent);
 }
+
+/* 효과 겹치기 */
+.stack {
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 2px solid var(--line);
+}
+.stack p {
+  margin: 2px 0 8px;
+}
+.stack-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.stack-item.base {
+  color: var(--muted);
+}
+.stack-name {
+  font-weight: 600;
+  text-align: left;
+}
+.stack-item button.icon {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.stack-layer .group {
+  margin: 0 0 8px 10px;
+}
+.stack select.select {
+  width: 100%;
+}
+
+/* 내 영상 재생바 */
+.video-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.video-bar .play {
+  width: 40px;
+}
+.video-bar input[type='range'] {
+  flex: 1;
+}
+.video-bar .num {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  width: auto;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.video-bar select.select {
+  width: auto;
+  flex-shrink: 0;
+}
