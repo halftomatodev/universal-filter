@@ -29,7 +29,8 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const [demo, setDemo] = useState(false);
   const [guide, setGuide] = useState(false);
   const [flash, setFlash] = useState<string[]>([]); // "직접 해 보기"로 움직이는 슬라이더
-  const tryAnim = useRef({ raf: 0, timer: 0 });
+  const tryAnim = useRef({ raf: 0, timer: 0, end: 0 });
+  const pendingTry = useRef<Values>({}); // 가이드 버튼이 움직이는 중인 값들의 끝값
   const fxCanvas = useRef<HTMLCanvasElement>(null);
   const origCanvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -146,28 +147,41 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     const t = tryAnim.current;
     cancelAnimationFrame(t.raf);
     clearTimeout(t.timer);
+    clearTimeout(t.end);
     setFlash(keys);
     t.timer = window.setTimeout(() => setFlash([]), 1800);
     document.querySelector(`.params-scroll [data-param="${keys[0]}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    const from = valuesRef.current;
+    // 앞 버튼이 아직 움직이는 중이면 그 값은 끝값으로 두고, 이번 값만 움직임
+    const from = { ...valuesRef.current, ...pendingTry.current };
+    pendingTry.current = { ...pendingTry.current, ...Object.fromEntries(keys.map((k) => [k, target[k]])) };
     const t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / 700);
+    const apply = (k: number) => {
       const e = k * (2 - k);
+      const goal = pendingTry.current; // 업데이트 함수는 나중에 돌므로 지금 것을 잡아 둠
       setValues((old) => {
-        const next = { ...old };
-        for (const key of keys) {
-          const a = from[key];
-          const b = target[key];
-          next[key] = typeof a === 'number' && typeof b === 'number' && k < 1 ? a + (b - a) * e : b;
+        const next = { ...old, ...(k < 1 ? {} : goal) };
+        if (k < 1) {
+          for (const key of Object.keys(goal)) {
+            const a = from[key];
+            const b = goal[key];
+            next[key] = keys.includes(key) && typeof a === 'number' && typeof b === 'number' ? a + (b - a) * e : b;
+          }
         }
         return next;
       });
+      if (k >= 1) pendingTry.current = {};
+    };
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 700);
+      apply(k);
       if (k < 1) t.raf = requestAnimationFrame(step);
+      else clearTimeout(t.end);
     };
     step(t0);
+    // 창이 가려져 프레임이 멈춰도 끝값은 꼭 들어가게
+    t.end = window.setTimeout(() => (cancelAnimationFrame(t.raf), apply(1)), 750);
   };
-  useEffect(() => () => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.timer)), []);
+  useEffect(() => () => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.timer), clearTimeout(tryAnim.current.end)), []);
 
   const changed = effect.params.some((p) => values[p.key] !== p.def);
   const addLayer = (id: string) => {
@@ -251,7 +265,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
         </section>
 
         <aside className={`params ${guide ? 'with-guide' : ''}`}>
-          {guide && <GuidePanel effect={effect} onTry={tryValues} onReset={() => setValues(defaults(effect))} onClose={() => setGuide(false)} />}
+          {guide && <GuidePanel effect={effect} onTry={tryValues} onReset={() => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.end), (pendingTry.current = {}), setValues(defaults(effect)))} onClose={() => setGuide(false)} />}
           <div className="params-scroll">
           <div className="params-head">
             <span>매개변수</span>
