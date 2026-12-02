@@ -12,7 +12,7 @@
 
 ```powershell
 .\dev.cmd            # 개발 서버 http://localhost:5173
-npm.cmd run build    # dist/ (서버 없이 열리는 정적 파일)
+npm.cmd run build    # dist/ (웹에 올리는 정적 파일. index.html을 더블클릭해서는 열리지 않음)
 ```
 
 PowerShell에서 `npm`이 아무 말 없이 끝나면, `PATH` 앞쪽에 `npm`이라는 다른 파일이 있어서 그것이 대신 실행된 것입니다. `npm.cmd`로 부르면 됩니다.
