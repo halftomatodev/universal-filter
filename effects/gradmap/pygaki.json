@@ -1,0 +1,133 @@
+{
+  "id": "gradmap",
+  "name": "그라데이션 맵",
+  "prefix": "u_gradmap_",
+  "params": {
+    "brightness": [
+      "float",
+      1
+    ],
+    "contrast": [
+      "float",
+      1.1
+    ],
+    "dither": [
+      "float",
+      0
+    ],
+    "levels": [
+      "float",
+      0
+    ],
+    "light": [
+      "color",
+      "#ffe08a"
+    ],
+    "mid": [
+      "color",
+      "#c2185b"
+    ],
+    "mid_pos": [
+      "float",
+      0.5
+    ],
+    "shadow": [
+      "color",
+      "#1b0f3a"
+    ],
+    "shift": [
+      "float",
+      0
+    ],
+    "strength": [
+      "float",
+      1
+    ]
+  },
+  "groups": [
+    [
+      "색",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "shadow",
+          "어두운 곳 색",
+          "color"
+        ],
+        [
+          "mid",
+          "중간 색",
+          "color"
+        ],
+        [
+          "light",
+          "밝은 곳 색",
+          "color"
+        ],
+        [
+          "mid_pos",
+          "중간 색 자리",
+          0.05,
+          0.95,
+          0.01,
+          2
+        ]
+      ]
+    ],
+    [
+      "밝기",
+      [
+        [
+          "brightness",
+          "밝기",
+          0.2,
+          2,
+          0.01,
+          2
+        ],
+        [
+          "contrast",
+          "대비",
+          0.2,
+          3,
+          0.01,
+          2
+        ],
+        [
+          "levels",
+          "단계 수 (0 = 부드럽게)",
+          0,
+          12,
+          1,
+          0
+        ],
+        [
+          "dither",
+          "단계 사이 점 섞기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "shift",
+          "색이 흐르는 빠르기",
+          0,
+          1,
+          0.01,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}

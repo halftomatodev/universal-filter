@@ -5,6 +5,13 @@ import { uniformValues } from './effects';
 
 export type Source = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
 
+// 렌파이에서 파이썬이 셰이더에 더 넣어 주던 값과 그림 (pygaki 효과의 extra). effects/<id>/extra.ts가 내보낸다
+export interface ShaderExtraOut {
+  uniforms?: Record<string, number[]>;
+  textures?: Record<string, { image: HTMLCanvasElement; nearest?: boolean }>;
+}
+export type ShaderExtra = (values: Values, modelSize: [number, number]) => ShaderExtraOut;
+
 // 렌파이의 꼭짓점 셰이더와 같은 좌표: v_tex_coord는 왼쪽 위가 (0, 0)
 const VERTEX = `attribute vec2 a_position;
 varying vec2 v_tex_coord;
@@ -30,6 +37,8 @@ export class FxRenderer {
   programs = new Map<string, Program>();
   texture: WebGLTexture;
   uploaded: Source | null = null;
+  // extra.ts가 준 그림을 올려 둔 텍스처 (uniform 이름별)
+  extraTex = new Map<string, { tex: WebGLTexture; image: HTMLCanvasElement | null }>();
 
   constructor(public canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true });
@@ -98,6 +107,8 @@ export class FxRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     const vals = uniformValues(e, values, modelSize);
+    const extra = e.extra?.(values, modelSize);
+    for (const [k, a] of Object.entries(extra?.uniforms ?? {})) vals.set(k, a);
     const drawable: [number, number] = [this.canvas.width, this.canvas.height];
     // 렌파이가 늘 넣어 주는 값들
     const std: Record<string, number[]> = {
@@ -113,7 +124,13 @@ export class FxRenderer {
     };
     for (const u of p.uniforms) {
       if (u.type === gl.SAMPLER_2D) {
-        gl.uniform1i(u.loc, 0);
+        const t = extra?.textures?.[u.name];
+        if (t) {
+          // 0번은 원본 그림. 추가 그림은 1번부터
+          const unit = 1 + Object.keys(extra!.textures!).indexOf(u.name);
+          this.bindExtra(u.name, t.image, !!t.nearest, unit);
+          gl.uniform1i(u.loc, unit);
+        } else gl.uniform1i(u.loc, 0);
         continue;
       }
       let a = vals.get(u.name) ?? std[u.name];
@@ -127,6 +144,25 @@ export class FxRenderer {
       } else if (u.type === gl.INT || u.type === gl.BOOL) gl.uniform1i(u.loc, a[0]);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private bindExtra(name: string, image: HTMLCanvasElement, nearest: boolean, unit: number) {
+    const gl = this.gl;
+    let t = this.extraTex.get(name);
+    if (!t) this.extraTex.set(name, (t = { tex: gl.createTexture()!, image: null }));
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    if (t.image !== image) {
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      t.image = image;
+    }
+    const f = nearest ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   dispose() {

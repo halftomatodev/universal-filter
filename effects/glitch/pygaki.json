@@ -1,0 +1,151 @@
+{
+  "id": "glitch",
+  "name": "글리치",
+  "prefix": "u_glitch_",
+  "params": {
+    "always": [
+      "bool",
+      false
+    ],
+    "amount": [
+      "float",
+      1
+    ],
+    "band": [
+      "float",
+      24
+    ],
+    "block_size": [
+      "float",
+      64
+    ],
+    "blocks": [
+      "float",
+      0.5
+    ],
+    "length": [
+      "float",
+      0.25
+    ],
+    "noise": [
+      "float",
+      0.15
+    ],
+    "rate": [
+      "float",
+      0.8
+    ],
+    "rgb_split": [
+      "float",
+      8
+    ],
+    "strength": [
+      "float",
+      1
+    ],
+    "tear": [
+      "float",
+      40
+    ]
+  },
+  "groups": [
+    [
+      "언제",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "rate",
+          "1초에 몇 번",
+          0,
+          5,
+          0.05,
+          2
+        ],
+        [
+          "length",
+          "한 번 길이 (초)",
+          0.05,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "always",
+          "늘 망가짐",
+          "bool"
+        ]
+      ]
+    ],
+    [
+      "모양",
+      [
+        [
+          "amount",
+          "망가지는 세기",
+          0,
+          2,
+          0.05,
+          2
+        ],
+        [
+          "tear",
+          "띠 밀림 (픽셀)",
+          0,
+          200,
+          1,
+          0
+        ],
+        [
+          "band",
+          "띠 두께 (픽셀)",
+          2,
+          120,
+          1,
+          0
+        ],
+        [
+          "blocks",
+          "블록 양",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "block_size",
+          "블록 크기 (픽셀)",
+          8,
+          256,
+          1,
+          0
+        ],
+        [
+          "rgb_split",
+          "색 갈라짐 (픽셀)",
+          0,
+          40,
+          0.5,
+          1
+        ],
+        [
+          "noise",
+          "지지직 줄",
+          0,
+          1,
+          0.01,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}

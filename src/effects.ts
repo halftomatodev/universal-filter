@@ -1,9 +1,11 @@
 // 효과 폴더(effects/<id>/)를 읽어 앱이 쓰는 모양으로 바꾼다.
 //   effect.json  사람이 쓴 설명 (카테고리, 요약, 도움말, 원본 출처)
 //   셰이더 효과: pygaki.json (값 목록과 막대 묶음) + shader.glsl (렌파이와 같은 셰이더 코드)
+//   extra.ts (있으면): 렌파이에서 파이썬이 셰이더에 더 넣어 주던 값과 그림 (예: ASCII의 글자 그림)
 //   캔버스 효과: effect.tsx (CPU로 그리는 코드와 값 목록. src/canvasFx.ts 참고)
 // 효과를 더할 때는 폴더만 넣으면 된다 (빌드할 때 모두 읽음).
 import type { CanvasEffectDef } from './canvasFx';
+import type { ShaderExtra } from './renderer';
 
 export type Category = 'ui' | 'text' | 'image' | 'video';
 export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
@@ -50,6 +52,7 @@ export interface Effect {
   glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌). 캔버스 효과는 빈 글
   fragment: string; // WebGL에서 컴파일할 조각 셰이더. 캔버스 효과는 빈 글
   canvas?: CanvasEffectDef; // 있으면 셰이더 대신 2D 캔버스로 그림
+  extra?: ShaderExtra; // 셰이더에 더 넣을 값과 그림 (effects/<id>/extra.ts, 렌파이에서 파이썬이 하던 일)
 }
 
 // 효과의 원본 출처 (사이트 아래에 링크로 보여 줌)
@@ -82,6 +85,7 @@ interface PygakiJson {
 const effectFiles = import.meta.glob<EffectJson>('../effects/*/effect.json', { eager: true, import: 'default' });
 const pygakiFiles = import.meta.glob<PygakiJson>('../effects/*/pygaki.json', { eager: true, import: 'default' });
 const glslFiles = import.meta.glob<string>('../effects/*/shader.glsl', { eager: true, query: '?raw', import: 'default' });
+const extraFiles = import.meta.glob<ShaderExtra>('../effects/*/extra.ts', { eager: true, import: 'default' });
 const canvasFiles = import.meta.glob<CanvasEffectDef>('../effects/*/effect.tsx', { eager: true, import: 'default' });
 
 const dirOf = (p: string) => p.split('/').slice(-2, -1)[0];
@@ -142,7 +146,7 @@ function makeParams(e: EffectJson, p: PygakiJson): ParamGroup[] {
 }
 
 export const EFFECTS: Effect[] = Object.entries(effectFiles)
-  .map(([path, e]) => {
+  .map(([path, e]): Effect | null => {
     const dir = dirOf(path);
     const base = {
       id: e.id,
@@ -173,6 +177,7 @@ export const EFFECTS: Effect[] = Object.entries(effectFiles)
       params: groups.flatMap((g) => g.params),
       glsl,
       fragment: buildFragment(glsl),
+      extra: Object.entries(extraFiles).find(([q]) => dirOf(q) === dir)?.[1],
     } satisfies Effect;
   })
   .filter((x): x is Effect => !!x);

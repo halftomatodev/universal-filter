@@ -1,0 +1,142 @@
+{
+  "id": "fisheye",
+  "name": "어안렌즈",
+  "prefix": "u_fisheye_",
+  "params": {
+    "amount": [
+      "float",
+      0.6
+    ],
+    "breathe": [
+      "float",
+      0
+    ],
+    "center_x": [
+      "float",
+      0.5
+    ],
+    "center_y": [
+      "float",
+      0.5
+    ],
+    "chroma": [
+      "float",
+      0.3
+    ],
+    "circle": [
+      "float",
+      0
+    ],
+    "circle_soft": [
+      "float",
+      0.02
+    ],
+    "strength": [
+      "float",
+      1
+    ],
+    "vignette": [
+      "float",
+      0.35
+    ],
+    "zoom": [
+      "float",
+      1
+    ]
+  },
+  "groups": [
+    [
+      "어안렌즈",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "amount",
+          "휘는 정도",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "zoom",
+          "확대",
+          0.5,
+          2,
+          0.01,
+          2
+        ],
+        [
+          "center_x",
+          "가운데 가로 (0~1)",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "center_y",
+          "가운데 세로 (0~1)",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "breathe",
+          "숨쉬듯 출렁",
+          0,
+          0.3,
+          0.01,
+          2
+        ]
+      ]
+    ],
+    [
+      "렌즈",
+      [
+        [
+          "chroma",
+          "가장자리 색 번짐",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "circle",
+          "둥근 화면 (0 = 없음)",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "circle_soft",
+          "둥근 화면 가장자리",
+          0,
+          0.2,
+          0.005,
+          3
+        ],
+        [
+          "vignette",
+          "가장자리 어둡게",
+          0,
+          1,
+          0.01,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}

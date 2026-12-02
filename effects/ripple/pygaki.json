@@ -1,0 +1,89 @@
+{
+  "id": "ripple",
+  "name": "일렁임",
+  "prefix": "u_ripple_",
+  "params": {
+    "amount": [
+      "float",
+      6
+    ],
+    "flow": [
+      "float",
+      1.2
+    ],
+    "scale": [
+      "float",
+      180
+    ],
+    "shine": [
+      "float",
+      0.15
+    ],
+    "speed": [
+      "float",
+      0.6
+    ],
+    "strength": [
+      "float",
+      1
+    ]
+  },
+  "groups": [
+    [
+      "일렁임",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "amount",
+          "일렁임 (픽셀)",
+          0,
+          30,
+          0.5,
+          1
+        ],
+        [
+          "scale",
+          "물결 크기 (픽셀)",
+          20,
+          600,
+          5,
+          0
+        ],
+        [
+          "speed",
+          "흐르는 속도",
+          0,
+          3,
+          0.05,
+          2
+        ],
+        [
+          "flow",
+          "소용돌이",
+          0,
+          4,
+          0.05,
+          2
+        ],
+        [
+          "shine",
+          "비친 빛",
+          0,
+          1,
+          0.01,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}
