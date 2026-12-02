@@ -50,26 +50,53 @@
 - **밝기·대비**: 2단계에서 읽은 색을 고칩니다. 대비를 올리면 큰 점과 작은 점의 차이가 커집니다
 - **전체 세기**: 0이면 원본, 1이면 효과 전부입니다
 
-## 엔진에서 쓰기
+## 코드로 보기
 
-### 렌파이
+이 사이트가 실제로 돌리는 셰이더(`shader.glsl`)에서 단계마다 핵심 줄만 골랐습니다. `u_halftone_`으로 시작하는 이름이 슬라이더 값입니다([기초 과정 4장](basics:4)).
 
-이 효과의 셰이더 코드는 렌파이용 효과 모음(pygaki)의 원본 그대로입니다. pygaki를 넣은 게임에서는 이렇게 씁니다.
+### 1. 점 격자 돌리기
+
+화면 가운데(`ctr`)를 기준으로 픽셀 자리 `d`를 각도 `a`만큼 돌린 뒤, 점 간격 `cs`로 나눠 칸 번호(`cell`)와 칸 안의 위치(`f`)를 얻습니다.
 
 ```
-$ screen_fx.shaders("halftone")                 # 화면 전체에 망점
-$ halftone.set(mode="cmyk")                     # 네 색으로
-e "옛날 신문 사진처럼." (fx="halftone")           # 대사 한 줄에만
-show ghost at screen_fx.image_fx("halftone")    # 이미지 하나에만
-$ screen_fx.shaders("none")                     # 끄기
+vec2 d = p - ctr;
+vec2 r = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);
+vec2 cell = floor(r / cs);
+vec2 f = r / cs - cell;
 ```
 
-작은 글자는 점이 되면 잘 안 읽히므로, pygaki는 기본으로 대사와 선택지에는 망점을 씌우지 않습니다.
+### 2. 칸마다 밝기 읽기
 
-pygaki 없이 셰이더만 쓸 때는 셰이더 이름이 `halftone.effect`이고, 값은 `u_halftone_` + 슬라이더 이름(`u_halftone_cell` 등)입니다.
+칸 가운데(`cc`)를 반대로 돌려 원래 그림의 자리(`sp`)로 되돌린 뒤, 그곳의 색 하나만 읽습니다. 한 색일 때는 어둡기 = 1 - 밝기입니다.
 
-### 고도
+```
+vec2 cc = (cell + 0.5) * cs;
+vec2 sp = vec2(c * cc.x - s * cc.y, s * cc.x + c * cc.y) + ctr;
+...
+v = 1.0 - dot(col, vec3(0.299, 0.587, 0.114));
+```
 
-[기초 과정 5장](basics:5)의 표대로 이름을 바꿉니다. 칸 크기를 픽셀로 계산하므로 `u_model_size` 자리에 그림 크기(`1.0 / TEXTURE_PIXEL_SIZE`)를 넣습니다.
+### 3. 밝기만큼 점 크기 정하기
 
-렌파이·고도 파일을 바로 받는 내보내기는 다음 단계에서 더합니다.
+점이면 칸 가운데에서의 거리, 줄이면 칸 가운데 가로줄에서의 거리를 잽니다. 점의 반지름은 `sqrt(어둡기)`에 비례합니다(넓이를 어둡기에 맞추려고). 마지막 줄의 `smoothstep`은 경계를 1픽셀쯤 부드럽게 해서 계단을 없앱니다.
+
+```
+if (o.z < 0.5) {
+    dist = length((f - 0.5) * cs);
+    rad = sqrt(v) * cs * 0.7071;
+} else {
+    dist = abs(f.y - 0.5) * cs;
+    rad = v * cs * 0.5;
+}
+return (v <= 0.001) ? 0.0 : 1.0 - smoothstep(rad - aa, rad + aa, dist);
+```
+
+### 4. 잉크와 종이 색
+
+3단계의 값(0 종이 ~ 1 잉크)으로 두 색을 섞습니다. 네 색이면 판 네 장을 각도를 달리해 차례로 곱해 칠합니다.
+
+```
+ht_col = mix(u_halftone_paper, u_halftone_ink, ht_plate(ht_p, ht_size, u_halftone_angle, 0.0, ht_o3, ht_bc));
+...
+ht_col *= mix(vec3(1.0), vec3(0.0, 0.68, 0.94), ht_plate(ht_p, ht_size, 15.0 + ht_o, 1.0, ht_o3, ht_bc));
+```

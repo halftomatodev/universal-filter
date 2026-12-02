@@ -80,23 +80,47 @@
 - **아래쪽 찢긴 띠·트래킹 어긋남·가로 색 번짐**: 기본으로는 꺼져 있는, 더 낡은 테이프 흉내입니다. [낡은 테이프](try:head_switch=0.6&tracking=0.4&color_bleed=0.6)
 - **전체 세기**: 0이면 원본, 1이면 효과 전부입니다
 
-## 엔진에서 쓰기
+## 코드로 보기
 
-### 렌파이
+이 사이트가 실제로 돌리는 셰이더(`shader.glsl`)에서 단계마다 핵심 줄만 골랐습니다. `u_vhs_crt_`로 시작하는 이름이 슬라이더 값이고, `u_time`은 흐른 시간(초)입니다([기초 과정 4장](basics:4)).
 
-이 효과의 셰이더 코드는 렌파이용 효과 모음(pygaki)의 원본 그대로입니다. pygaki에서 VHS는 다른 효과 위에 한 번 더 씌우는 **덮개**입니다.
+### 1. 화면 휘기
+
+가운데에서 떨어진 거리(`delta`)의 네제곱만큼 읽을 자리를 바깥으로 밉니다. 가운데는 거의 그대로이고 가장자리로 갈수록 많이 밀려서 볼록해 보입니다.
 
 ```
-$ screen_fx.set_overlay(True)                          # 덮개 켜기
-$ vhs_crt.set(warp_amount=0.0, distort_intensity=0.0)  # 값 바꾸기
-$ screen_fx.set_warp(3.0, duration=2.0)                # 휘어짐만 2초 동안 3으로
-e "치지직." (fx_overlay=True)                           # 대사 한 줄에만
+vec2 delta = uv - 0.5;
+float delta2 = dot(delta, delta);
+return uv + delta * (delta2 * delta2 * amount);
 ```
 
-pygaki 없이 셰이더만 쓸 때는 셰이더 이름이 `vhs_crt.effect`이고, 값은 `u_vhs_crt_` + 슬라이더 이름(`u_vhs_crt_warp_amount` 등)입니다.
+### 2. 주사선
 
-### 고도
+`sin`은 줄마다 한 번씩 0을 지납니다. 0 근처(줄과 줄 사이)를 어둡게 칠하면 가로줄이 생깁니다. 세로 격자도 같은 방법으로 x에 걸고, 빨강·초록·파랑마다 조금씩 밀어(`1.05`, `2.1`) 세 색 줄을 만듭니다.
 
-[기초 과정 5장](basics:5)의 표대로 이름을 바꿉니다. 이 효과는 시간을 쓰므로 `u_time` → `TIME`도 바꿉니다. 화면 전체에 씌우려면 `CanvasLayer` 위에 화면 크기의 `ColorRect`를 놓고, 원래 그림은 `TEXTURE` 대신 `hint_screen_texture`로 읽습니다.
+```
+vc_scan = smoothstep(u_vhs_crt_scanlines_width, u_vhs_crt_scanlines_width + 0.5, abs(sin(vc_uv.y * (vc_res.y * 3.14159265))));
+vc_col = mix(vc_col, vc_col * vec3(vc_scan), u_vhs_crt_scanlines_opacity);
+```
 
-렌파이·고도 파일을 바로 받는 내보내기는 다음 단계에서 더합니다.
+### 3. 색 번짐과 바랜 색
+
+빨강은 오른쪽, 초록은 왼쪽으로 `vc_ab`만큼 어긋난 자리에서 읽습니다. 바랜 색은 회색과 섞어 채도를 낮춥니다.
+
+```
+vec4 vc_sr = texture2D(tex0, vc_tuv + vc_ruv * 0.8 + vc_ab, u_lod_bias);
+vec4 vc_sg = texture2D(tex0, vc_tuv + vc_ruv * 1.2 - vc_ab, u_lod_bias);
+...
+vec3 vc_grey = vec3(vc_col.r + vc_col.g + vc_col.b) / 3.0;
+vc_col = mix(vc_col, vc_grey, u_vhs_crt_saturation);
+```
+
+### 5. 흐르는 띠
+
+`sin`에 시간을 빼 넣으면 무늬가 위아래로 흐릅니다. 띠가 지나는 줄에서만 읽을 자리를 옆으로 밉니다(`vc_roll_uv`).
+
+```
+vc_roll_line = smoothstep(0.3, 0.9, sin(vc_uv.y * u_vhs_crt_roll_size - (vc_time * u_vhs_crt_roll_speed)));
+...
+vc_roll_uv = vec2(vc_roll_line * u_vhs_crt_distort_intensity * (1.0 - vc_uv0.x), 0.0);
+```
