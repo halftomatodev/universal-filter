@@ -17,9 +17,10 @@ interface Props {
   onPick(e: Effect): void;
   cat: Category;
   onCat(c: Category): void;
+  onGuide(): void;
 }
 
-export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick, cat, onCat: setCat }: Props) {
+export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick, cat, onCat: setCat, onGuide }: Props) {
   const [query, setQuery] = useState('');
   const q = query.trim();
   // 작업실에서 영상을 멈추고 돌아와도 카드는 움직이게
@@ -39,6 +40,7 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick,
           Universal Filter <span className="ver">프로토타입 2주차</span>
         </div>
         <input className="search" placeholder="느낌으로 찾기 (예: 옛날, 인쇄, 도트)" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button onClick={onGuide}>가이드</button>
         <div className="source-pick">
           <span className="muted">미리보기 그림: {sourceName}</span>
           <button onClick={onOpenFile}>내 그림·영상으로 보기</button>

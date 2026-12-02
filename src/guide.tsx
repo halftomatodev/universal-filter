@@ -138,6 +138,9 @@ export function GuidePanel({ effect, onTry, onReset, onClose }: PanelProps) {
     body.current?.scrollTo(0, 0);
   }, [tab, chapter, effect]);
 
+  // 크게 보기: 지금 보던 글을 메인의 넓은 가이드 페이지로
+  const wide = () => (location.hash = tab === 'effect' ? `guide/${effect.id}` : chapter < 0 ? 'guide' : `guide/basics/${chapter + 1}`);
+
   const onLink = (href: string) => {
     const [scheme, ...rest] = href.split(':');
     const arg = rest.join(':');
@@ -161,6 +164,9 @@ export function GuidePanel({ effect, onTry, onReset, onClose }: PanelProps) {
           </button>
         </div>
         <span className="spacer" />
+        <button className="icon" title="넓은 페이지로 보기" onClick={wide}>
+          ⤢
+        </button>
         <button className="icon" title="가이드 닫기" onClick={onClose}>
           ✕
         </button>
@@ -174,7 +180,7 @@ export function GuidePanel({ effect, onTry, onReset, onClose }: PanelProps) {
         ) : chapter < 0 ? (
           <>
             <h2>기초 과정</h2>
-            <p className="muted">셰이더를 처음 보는 사람을 위한 다섯 장입니다. 차례대로 읽으면 효과 가이드가 훨씬 쉬워집니다.</p>
+            <p className="muted">셰이더를 처음 보는 사람을 위한 {BASICS.length}장입니다. 차례대로 읽으면 효과 가이드가 훨씬 쉬워집니다.</p>
             <ol className="chapters">
               {BASICS.map((c, i) => (
                 <li key={i}>
@@ -209,6 +215,139 @@ export function GuidePanel({ effect, onTry, onReset, onClose }: PanelProps) {
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+// 주소 #guide, #guide/basics/3, #guide/<효과id> → 풀 페이지 가이드의 어느 쪽인지
+export type GuideRoute = { kind: 'home' } | { kind: 'basics'; n: number } | { kind: 'effect'; id: string };
+export function parseGuideHash(hash: string): GuideRoute | null {
+  const h = hash.replace(/^#/, '');
+  if (h !== 'guide' && !h.startsWith('guide/')) return null;
+  const parts = h.split('/').slice(1);
+  if (parts[0] === 'basics' && parts[1]) return { kind: 'basics', n: Math.max(1, Math.min(BASICS.length, Number(parts[1]) || 1)) };
+  if (parts[0] && parts[0] !== 'basics') return { kind: 'effect', id: parts[0] };
+  return { kind: 'home' };
+}
+
+interface PageProps {
+  route: GuideRoute;
+  effects: Effect[];
+  categories: { id: string; label: string }[];
+  onBack(): void;
+  // ▶ 버튼: 그 효과의 작업실을 가이드를 연 채로 열고 값을 움직임 (values 없으면 처음 값)
+  onTryIn(effect: Effect, values: Values | null): void;
+}
+
+// 메인에서 여는 넓은 가이드: 왼쪽 목차(기초 과정, 카테고리별 효과), 오른쪽 읽기 칸
+export function GuidePage({ route, effects, categories, onBack, onTryIn }: PageProps) {
+  const effect = route.kind === 'effect' ? effects.find((e) => e.id === route.id) ?? null : null;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.kind, route.kind === 'basics' ? route.n : route.kind === 'effect' ? route.id : '']);
+
+  const onLink = (href: string) => {
+    const [scheme, ...rest] = href.split(':');
+    const arg = rest.join(':');
+    if (scheme === 'basics') location.hash = `guide/basics/${arg}`;
+    else if (scheme === 'effect') location.hash = `guide/${arg}`;
+    else if (effect && scheme === 'try') onTryIn(effect, parseTry(arg));
+    else if (effect && scheme === 'reset') onTryIn(effect, null);
+  };
+
+  const here = (k: string) => (route.kind === 'basics' && k === `b${route.n}`) || (route.kind === 'effect' && k === route.id) || (route.kind === 'home' && k === 'home');
+
+  return (
+    <div className="guide-page">
+      <header className="topbar">
+        <button className="back" onClick={onBack}>
+          ← 갤러리
+        </button>
+        <div className="ws-title">가이드</div>
+        <div className="spacer" />
+        {effect && (
+          <button className="primary" onClick={() => (location.hash = effect.id)}>
+            작업실에서 열기
+          </button>
+        )}
+      </header>
+      <div className="gp-body">
+        <nav className="gp-nav">
+          <button className={`gp-item ${here('home') ? 'on' : ''}`} onClick={() => (location.hash = 'guide')}>
+            처음
+          </button>
+          <div className="gp-label">기초 과정</div>
+          {BASICS.map((c, i) => (
+            <button key={i} className={`gp-item ${here(`b${i + 1}`) ? 'on' : ''}`} onClick={() => (location.hash = `guide/basics/${i + 1}`)}>
+              {i + 1}. {c.title}
+            </button>
+          ))}
+          {categories.map((cat) => (
+            <div key={cat.id}>
+              <div className="gp-label">{cat.label}</div>
+              {effects
+                .filter((e) => e.category === cat.id)
+                .map((e) => (
+                  <button key={e.id} className={`gp-item ${here(e.id) ? 'on' : ''}`} onClick={() => (location.hash = `guide/${e.id}`)}>
+                    {e.name}
+                    {!e.guide && <span className="gp-auto"> · 짧은 가이드</span>}
+                  </button>
+                ))}
+            </div>
+          ))}
+        </nav>
+        <article className="gp-main guide-body">
+          {route.kind === 'home' ? (
+            <>
+              <h2>가이드</h2>
+              <p>
+                셰이더를 처음 보는 사람은 <button className="link" onClick={() => (location.hash = 'guide/basics/1')}>기초 과정</button>부터 차례대로 읽어 보세요. 효과 가이드는 왼쪽 목차에서 고릅니다.
+              </p>
+              <p className="muted">
+                효과 가이드의 ▶ 버튼을 누르면 그 효과의 작업실이 열리고 슬라이더가 직접 움직입니다. 작업실에서도 "가이드" 버튼으로 같은 글을 옆에 펼쳐 볼 수 있습니다.
+              </p>
+              <ol className="chapters">
+                {BASICS.map((c, i) => (
+                  <li key={i}>
+                    <button className="link" onClick={() => (location.hash = `guide/basics/${i + 1}`)}>
+                      {c.title}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : route.kind === 'basics' ? (
+            <>
+              <h2>
+                {route.n}장. {BASICS[route.n - 1].title}
+              </h2>
+              <Markdown text={BASICS[route.n - 1].body} onLink={onLink} />
+              <div className="chapter-nav">
+                {route.n > 1 && (
+                  <button className="link" onClick={() => (location.hash = `guide/basics/${route.n - 1}`)}>
+                    ← {BASICS[route.n - 2].title}
+                  </button>
+                )}
+                <span className="spacer" />
+                {route.n < BASICS.length && (
+                  <button className="link" onClick={() => (location.hash = `guide/basics/${route.n + 1}`)}>
+                    {BASICS[route.n].title} →
+                  </button>
+                )}
+              </div>
+            </>
+          ) : effect ? (
+            <>
+              <h2>{effect.name}</h2>
+              <p className="muted small">▶ 버튼을 누르면 이 효과의 작업실이 가이드를 펼친 채 열리고, 슬라이더가 그 값으로 움직입니다.</p>
+              <Markdown text={effect.guide ?? autoGuide(effect)} onLink={onLink} />
+            </>
+          ) : (
+            <p>이 효과를 찾을 수 없어요.</p>
+          )}
+        </article>
       </div>
     </div>
   );

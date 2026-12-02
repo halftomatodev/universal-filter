@@ -19,15 +19,21 @@ interface Props {
   onBack(): void;
   onOpenFile(): void;
   onResetSource(): void;
+  // 넓은 가이드의 ▶ 버튼으로 열었을 때: 가이드를 펼치고 이 값을 움직임 (null이면 처음 값)
+  start?: { values: Values | null } | null;
+  onStarted?(): void;
 }
 
-export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onResetSource }: Props) {
+const GUIDE_W = 'uf-guide-width'; // 가이드 패널 폭을 기억하는 곳 (localStorage)
+
+export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onResetSource, start, onStarted }: Props) {
   const [values, setValues] = useState<Values>(() => defaults(effect));
   const [split, setSplit] = useState(0.5);
   const [error, setError] = useState('');
   const [replay, setReplay] = useState(0);
   const [demo, setDemo] = useState(false);
-  const [guide, setGuide] = useState(false);
+  const [guide, setGuide] = useState(!!start);
+  const [guideW, setGuideW] = useState(() => Number(localStorage.getItem(GUIDE_W)) || 440);
   const [flash, setFlash] = useState<string[]>([]); // "직접 해 보기"로 움직이는 슬라이더
   const tryAnim = useRef({ raf: 0, timer: 0, end: 0 });
   const pendingTry = useRef<Values>({}); // 가이드 버튼이 움직이는 중인 값들의 끝값
@@ -182,6 +188,37 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
     t.end = window.setTimeout(() => (cancelAnimationFrame(t.raf), apply(1)), 750);
   };
   useEffect(() => () => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.timer), clearTimeout(tryAnim.current.end)), []);
+  // 넓은 가이드의 ▶로 들어왔으면, 화면이 자리 잡은 뒤 그 값을 움직임
+  useEffect(() => {
+    if (!start) return;
+    onStarted?.();
+    if (!start.values) return;
+    const v = start.values;
+    const id = window.setTimeout(() => tryValues(v), 400);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 가이드 패널 왼쪽 가장자리를 끌어 폭 조절 (가운데 그림 칸은 360px 남김)
+  const dragGuide = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    let w = guideW;
+    const move = (ev: PointerEvent) => {
+      w = Math.round(Math.max(320, Math.min(window.innerWidth - 360, window.innerWidth - ev.clientX)));
+      setGuideW(w);
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.classList.remove('dragging');
+      localStorage.setItem(GUIDE_W, String(w));
+    };
+    el.classList.add('dragging');
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  };
 
   const changed = effect.params.some((p) => values[p.key] !== p.def);
   const addLayer = (id: string) => {
@@ -264,7 +301,8 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
           {source instanceof HTMLVideoElement && <VideoBar video={source} />}
         </section>
 
-        <aside className={`params ${guide ? 'with-guide' : ''}`}>
+        <aside className={`params ${guide ? 'with-guide' : ''}`} style={guide ? { width: guideW } : undefined}>
+          {guide && <div className="guide-resize" title="끌어서 폭 조절 · 두 번 눌러 기본 폭" onPointerDown={dragGuide} onDoubleClick={() => (setGuideW(440), localStorage.removeItem(GUIDE_W))} />}
           {guide && <GuidePanel effect={effect} onTry={tryValues} onReset={() => (cancelAnimationFrame(tryAnim.current.raf), clearTimeout(tryAnim.current.end), (pendingTry.current = {}), setValues(defaults(effect)))} onClose={() => setGuide(false)} />}
           <div className="params-scroll">
           <div className="params-head">
