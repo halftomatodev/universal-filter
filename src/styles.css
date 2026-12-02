@@ -426,6 +426,7 @@ input[type='checkbox'] {
 
 select.select,
 input.text,
+textarea.text-field,
 input.hex {
   font: inherit;
   font-size: 13px;
@@ -436,8 +437,14 @@ input.hex {
   color: var(--text);
 }
 select.select,
-input.text {
+input.text,
+textarea.text-field {
   width: 100%;
+}
+textarea.text-field {
+  resize: vertical;
+  line-height: 1.4;
+  box-sizing: border-box;
 }
 .color-field {
   display: flex;

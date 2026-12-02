@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, EFFECTS, defaults, type Effect, type Param, type Values } from './effects';
 import { FxRenderer, sourceSize, type Layer, type Source } from './renderer';
 import { CanvasFx } from './canvasFx';
-import { TextFxRenderer } from './textfx/renderer';
+import { isPlainText, TextFxRenderer } from './textfx/renderer';
 import { Footer } from './Footer';
 import { UiStage } from './ui/kit';
 
@@ -39,6 +39,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const layersRef = useRef(layers);
   layersRef.current = layers;
   const canStack = kind === 'webgl' && !effect.ui;
+  const plainText = isPlainText(effect, source); // 흰 바탕 글자만: 원본과 비교하지 않음
 
   useEffect(() => setValues(defaults(effect)), [effect]);
 
@@ -179,14 +180,18 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
               <effect.ui.Component values={values} demo={demo} replay={replay} scene={source} />
             </UiStage>
           ) : (
-          <div className="stage" ref={stage} onPointerDown={dragSplit}>
+          <div className="stage" ref={stage} onPointerDown={plainText ? undefined : dragSplit}>
             <canvas key={kind} ref={fxCanvas} className="fx" />
-            <canvas ref={origCanvas} className="orig" style={{ clipPath: `inset(0 ${(1 - split) * 100}% 0 0)` }} />
-            <div className="split-line" style={{ left: `${split * 100}%` }}>
-              <div className="split-knob" />
-            </div>
-            <span className="stage-label left">원본</span>
-            <span className="stage-label right">효과 적용</span>
+            <canvas ref={origCanvas} className="orig" style={{ clipPath: `inset(0 ${(1 - split) * 100}% 0 0)`, display: plainText ? 'none' : undefined }} />
+            {!plainText && (
+              <>
+                <div className="split-line" style={{ left: `${split * 100}%` }}>
+                  <div className="split-knob" />
+                </div>
+                <span className="stage-label left">원본</span>
+                <span className="stage-label right">효과 적용</span>
+              </>
+            )}
             {error && <pre className="stage-error">{error}</pre>}
           </div>
           )}
@@ -205,7 +210,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
               </label>
             )}
             <span className="spacer" />
-            <span className="muted small">{effect.ui ? '부품을 직접 누르고 마우스를 올려 보세요 · 바탕 그림을 끌어 놓아 바꿀 수 있습니다' : '선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다'}</span>
+            <span className="muted small">{effect.ui ? '부품을 직접 누르고 마우스를 올려 보세요 · 바탕 그림을 끌어 놓아 바꿀 수 있습니다' : plainText ? '오른쪽에서 대사와 글꼴을 바꿀 수 있습니다 · 내 그림을 열면 그 위에 대사창으로 보입니다' : '선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다'}</span>
           </div>
           {source instanceof HTMLVideoElement && <VideoBar video={source} />}
         </section>
@@ -377,6 +382,7 @@ function ParamRow({ p, values, onChange }: { p: Param; values: Values; onChange(
     );
   } else if (p.kind === 'bool') field = <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
   else if (p.kind === 'color') field = <ColorField value={String(value)} onChange={onChange} />;
+  else if (p.kind === 'text') field = <textarea className="text-field" rows={3} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
   else if (p.select)
     field = (
       <select className="select" value={String(value)} onChange={(e) => onChange(options.find(([v]) => String(v) === e.target.value)?.[0])}>

@@ -9,6 +9,8 @@
 import type { CanvasEffectDef } from './canvasFx';
 import type { ShaderExtra } from './renderer';
 import { readEffectFile } from './textfx/shaders';
+import { DEFAULT_FONT, TEXT_FONTS } from './textfx/fonts';
+import { SAMPLE_LINE } from './sample';
 import type { TextFxDef } from './textfx/renderer';
 import type { UiEffectDef } from './ui/kit';
 
@@ -20,7 +22,7 @@ export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
   { id: 'video', label: '영상', hint: '시간에 따라 움직이는 화면 전체 효과' },
 ];
 
-export type ParamKind = 'float' | 'choice' | 'bool' | 'color' | 'resolution';
+export type ParamKind = 'float' | 'choice' | 'bool' | 'color' | 'resolution' | 'text';
 export interface Param {
   key: string;
   uniform: string;
@@ -182,6 +184,12 @@ function textParams(e: EffectJson, fx: ReturnType<typeof readEffectFile>): Param
     : fx.cps
       ? [{ key: 'cps', uniform: '', label: '글자/초', kind: 'float', def: e.cps ?? 30, min: 2, max: 60, step: 1, digits: 0, help: e.help.cps ?? '1초에 몇 글자씩 나올지입니다. 렌파이 대사의 cps 값과 같습니다.' }]
       : [];
+  // 글자를 보여 주는 효과는 대사와 글꼴을 바꿀 수 있음 (장면 전체 전환은 글자가 없음)
+  if (!e.scene)
+    play.push(
+      { key: 'dialog', uniform: '', label: '대사', kind: 'text', def: e.line ?? SAMPLE_LINE, help: '미리보기에 보여 줄 글입니다. 줄을 바꾸려면 Enter를 누릅니다.' },
+      { key: 'font', uniform: '', label: '글꼴', kind: 'choice', def: DEFAULT_FONT, options: TEXT_FONTS, select: true, help: '미리보기 글꼴입니다. 고딕·명조는 이 컴퓨터에 깔린 글꼴로 보입니다. 렌파이에서는 스타일의 font로 정합니다.' },
+    );
   return [{ label: '효과', params }, ...(play.length ? [{ label: '보기', params: play }] : [])];
 }
 

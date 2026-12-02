@@ -3,6 +3,7 @@
 // 나눠 렌파이와 같은 값(a_text_*, u_text_*, res0 …)을 넘긴다. 그림 전환은 대사창 상자(이름·글 포함)가 나타나는 데 건다.
 // FxRenderer와 같은 모양(canvas, upload, draw, dispose)이라 갤러리와 작업실이 똑같이 부른다.
 import type { Effect, Values } from '../effects';
+import { textFont } from './fonts';
 import { sampleBackground, sampleImage, sampleNight, SAMPLE_LINE, SAMPLE_NAME } from '../sample';
 import type { Source } from '../renderer';
 import { colorValue, evalSlow, registerTextShader, shaderSource, transitionSource, TRANSITION_VERTEX, type ShaderEffect } from './shaders';
@@ -39,12 +40,14 @@ function layoutText(text: string, font: string, color: string, maxW: number): La
   const descent = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
   const lh = ascent + descent;
   const rows: string[] = [];
-  let row = '';
-  for (const word of text.split(/(?<= )/)) {
-    if (row && ctx.measureText(row + word).width > maxW) (rows.push(row), (row = ''));
-    row += word;
+  for (const para of text.split(/\r?\n/)) {
+    let row = '';
+    for (const word of para.split(/(?<= )/)) {
+      if (row && ctx.measureText(row + word).width > maxW) (rows.push(row), (row = ''));
+      row += word;
+    }
+    rows.push(row);
   }
-  rows.push(row);
   const lines: Line[] = rows.map((r, k) => {
     const chars = [...r.replace(/ $/, '')];
     const glyphs = chars.map((ch, i) => {
@@ -262,15 +265,22 @@ export class TextFxRenderer {
     // 장면 자리 (샘플 960×540 기준을 그림 크기에 맞춤)
     const u = Math.min(size[0] / 960, size[1] / 540) * k;
     const box = { x: (60 / 960) * W, y: H - 140 * u, w: (840 / 960) * W, h: 120 * u };
-    const fontPx = Math.max(8, Math.round(24 * u));
-    const font = `${fontPx}px sans-serif`;
+    // 샘플이면 흰 바탕에 글자만 (글자에 집중). 내 그림이면 그 위에 대사창. 장면 전체 전환은 늘 장면
+    const plain = isPlainText(e, src);
+    const { family, ready } = textFont(values.font);
+    const fontPx = Math.max(8, Math.round((plain && e.text?.fx.kind === 'effect' ? 40 : 24) * u));
+    const font = `${fontPx}px ${family}`;
 
-    // 1) 배경: 샘플이면 대사창 없는 그림
+    // 1) 배경: 샘플이면 흰 바탕(장면 전체 전환은 대사창 없는 그림)
     const bg = src === sampleImage() ? sampleBackground() : src;
     ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(bg, 0, 0, W, H);
+    if (plain) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+    } else ctx.drawImage(bg, 0, 0, W, H);
 
-    const line = def.line ?? SAMPLE_LINE;
+    const line = typeof values.dialog === 'string' ? values.dialog : def.line ?? SAMPLE_LINE;
+    const look = `${line}|${family}|${ready}|${plain}`;
     const fx = def.fx;
     const { uniforms, kw } = fxUniforms(def, values);
     const gl = this.gl;
@@ -282,7 +292,7 @@ export class TextFxRenderer {
     if (fx.kind === 'transition') {
       // 2) 그림 전환: 비어 있던 자리에 대사창(상자 + 이름 + 글)이 나타남
       //    scene이면 장면 전체: 지금 그림 → 밤 장면 (영상은 매 프레임 다시 올림)
-      const key = `t|${e.id}|${W}x${H}|${line}`;
+      const key = `t|${e.id}|${W}x${H}|${look}`;
       if (this.built !== key || (def.scene && src instanceof HTMLVideoElement)) {
         const layer = document.createElement('canvas');
         layer.width = W;
@@ -327,12 +337,13 @@ export class TextFxRenderer {
     }
 
     // 2) 글자 효과: 대사창을 깔고 그 위에 글자를 셰이더로
-    if (def.box) drawBox(ctx, box, u, font, null);
+    if (def.box && !plain) drawBox(ctx, box, u, font, null);
     const cps = Math.max(1, Number(values.cps ?? 30));
-    const maxW = def.box ? box.w - 60 * u : W * 0.26;
-    const key = `e|${e.id}|${W}x${H}|${line}|${cps}`;
+    const boxed = def.box && !plain;
+    const maxW = plain ? W * 0.8 : boxed ? box.w - 60 * u : W * 0.26;
+    const key = `e|${e.id}|${W}x${H}|${look}|${cps}`;
     if (this.built !== key) {
-      const layout = layoutText(line, font, '#ffffff', maxW);
+      const layout = layoutText(line, font, plain ? '#1f1d2b' : '#ffffff', maxW);
       this.layout = layout;
       this.mesh = buildMesh(layout, cps);
       this.setTextures([...fx.outlines.map(([w, color]) => paint(layout, cssColor(color), w * u)), paint(layout, null, 0)]);
@@ -354,9 +365,9 @@ export class TextFxRenderer {
       ctx.drawImage(this.glCanvas, 0, 0);
       return;
     }
-    // 글 자리: 상자가 있으면 이름 아래, 없으면 인물 머리 오른쪽 위
-    const ox = def.box ? box.x + 30 * u : W * 0.6;
-    const oy = def.box ? box.y + 84 * u - layout.ascent : H * 0.14;
+    // 글 자리: 흰 바탕이면 가운데, 상자가 있으면 이름 아래, 없으면 인물 머리 오른쪽 위
+    const ox = plain ? (W - layout.w) / 2 : boxed ? box.x + 30 * u : W * 0.6;
+    const oy = plain ? (H - layout.h) / 2 : boxed ? box.y + 84 * u - layout.ascent : H * 0.14;
     const code = shaderSource(['renpy.texture', registerTextShader(fx)]);
     const p = this.compile(code.key, code.vertex, code.fragment, ATTRS);
     gl.useProgram(p.prog);
@@ -425,7 +436,7 @@ function drawBox(g: CanvasRenderingContext2D, b: { x: number; y: number; w: numb
   if (line) {
     g.fillStyle = '#ffffff';
     g.font = font;
-    g.fillText(line, b.x + 30 * u, b.y + 84 * u);
+    g.fillText(line.replace(/\s*\n\s*/g, ' '), b.x + 30 * u, b.y + 84 * u);
   }
 }
 
@@ -433,6 +444,11 @@ function drawBox(g: CanvasRenderingContext2D, b: { x: number; y: number; w: numb
 function cssColor(c: string) {
   const [r, g, b, a] = colorValue(c);
   return a > 0 ? `rgba(${(r / a) * 255}, ${(g / a) * 255}, ${(b / a) * 255}, ${a})` : 'transparent';
+}
+
+// 샘플 그림이면 흰 바탕에 글자만 그림 (장면 전체 전환은 빼고)
+export function isPlainText(e: Effect, src: unknown) {
+  return !!e.text && !e.text.scene && src === sampleImage();
 }
 
 let shared: TextFxRenderer | null = null;
