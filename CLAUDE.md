@@ -1,0 +1,32 @@
+# Universal Filter 작업 규칙
+
+초보자용 효과 갤러리 웹앱 (Vite + React + TS). `main`에 push하면 GitHub Pages로 배포된다. 지난 상황은 `docs/HANDOFF.md`(로컬 전용)에 있다.
+
+## 효과 = 폴더 하나
+
+`src/`에는 효과 이름이 하나도 없다. 빌드할 때 `effects/*/`를 모두 읽는다. 이 상태를 지킨다(효과 하나 때문에 `src/`를 고치지 않는다).
+
+| 종류 | 폴더에 있는 것 | 만드는 법 |
+|---|---|---|
+| 셰이더 (이미지·영상) | `effect.json` `pygaki.json` `shader.glsl` (+ `extra.ts`) | `node tools/import-pygaki.mjs <id...>` |
+| 텍스트 이펙트 | `effect.json` `textfx.glsl` | `node tools/import-textfx.mjs <id...>` |
+| UI 부품 | `effect.json` `ui.tsx` `style.css` | `node tools/new-effect.mjs ui <id> "이름"` |
+| 캔버스 (CPU) | `effect.json` `effect.tsx` | `node tools/new-effect.mjs canvas <id> "이름"` |
+
+- 더하기: 위 명령 → `effect.json`의 요약·느낌 단어(`tags`)·도움말(`help`)·원본 출처(`sources`)를 채운다
+- 빼기: `git rm -r effects/<id>` 끝. 계획서 표에서도 지운다
+- `sources`에는 pygaki가 아니라 원본만 적는다 (사이트 맨 아래에 링크로 나옴)
+
+## 컨텍스트 아끼기
+
+- 새 효과는 같은 종류의 효과 **하나만** 본보기로 읽는다. `src/` 전체를 읽지 않는다
+- `pygaki.json`, `shader.glsl`, 글꼴 같은 큰 파일은 `grep`이나 `head`로 필요한 곳만 본다
+- 계획서(Claude Docs)는 통째로 읽지 말고 outline이나 search로 읽는다. 한글은 `\uXXXX`로 이스케이프하지 않고 그대로 보낸다
+- 브라우저 확인은 `get_page_text`, 콘솔 오류 확인을 먼저 하고, 스크린샷은 `scale: 0.5`로 꼭 필요할 때만 찍는다
+- 커밋은 효과 몇 개씩 작게 끊는다. `HANDOFF.md`에는 지난 일의 긴 기록 대신 지금 상태와 다음 할 일만 짧게 남긴다
+
+## 실행
+
+- PowerShell에서 `npm`은 아무것도 안 한다. `npm.cmd …` 또는 `node node_modules/vite/bin/vite.js build`
+- 로컬 미리보기: `.claude/launch.json`의 `universal-filter` (포트 5180)
+- 배포가 GitHub 일시 오류로 실패하면 `gh run rerun <id>`

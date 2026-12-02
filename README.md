@@ -29,13 +29,19 @@ PowerShell에서 `npm`이 아무 말 없이 끝나면, `PATH` 앞쪽에 `npm`이
 | `src/effects.ts` | 효과 폴더 읽기, `shader.glsl` → 조각 셰이더 합치기, 값 → uniform |
 | `tools/import-pygaki.mjs` | pygaki의 `screen_fx/shader_list.json`에서 효과 폴더 만들기 |
 
-## 효과 더하기
+## 효과 더하기·빼기
+
+효과 하나는 `effects/<id>/` 폴더 하나다. 앱 코드는 고치지 않는다.
 
 ```bash
-node tools/import-pygaki.mjs [shader_list.json 경로] glitch filmgrain
+node tools/import-pygaki.mjs <id...>          # 셰이더 효과 (pygaki에서)
+node tools/import-textfx.mjs <id...>          # 텍스트 이펙트 (pygaki에서)
+node tools/new-effect.mjs ui <id> "이름"       # UI 부품 빈 틀
+node tools/new-effect.mjs canvas <id> "이름"   # CPU로 그리는 효과 빈 틀
+git rm -r effects/<id>                        # 빼기
 ```
 
-`shader.glsl`과 `pygaki.json`을 새로 쓰고, `effect.json`은 없을 때만 틀을 만든다. 그다음 `effect.json`의 카테고리·요약·도움말을 채운다.
+만든 뒤 `effect.json`의 요약·느낌 단어·도움말·원본 출처를 채운다. 자세한 규칙은 `CLAUDE.md`.
 
 ## 라이선스
 
