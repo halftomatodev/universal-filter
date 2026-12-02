@@ -20,7 +20,7 @@ export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
   { id: 'ui', label: 'UI', hint: '버튼, 토스트, 메뉴, 카드 같은 화면 부품과 그 움직임' },
   { id: 'text', label: '텍스트 이펙트', hint: '대사창 글자, 이름표에 거는 효과' },
   { id: 'shader', label: '셰이더', hint: '그림이나 영상 화면 전체에 거는 효과' },
-  { id: 'transition', label: '전환', hint: '대사창이 나타나거나 장면이 바뀌는 순간에 거는 효과' },
+  { id: 'transition', label: '전환', hint: '장면이 바뀌는 순간 화면 전체에 거는 효과' },
 ];
 
 export type ParamKind = 'float' | 'choice' | 'bool' | 'color' | 'resolution' | 'text';

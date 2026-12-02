@@ -1,7 +1,7 @@
 {
   "id": "vibrate",
   "name": "진동",
-  "category": "transition",
+  "category": "text",
   "summary": "대사창이 부르르 떨면서 나타나고 점점 잦아들어 제자리에 멈춥니다. 놀라거나 쾅 하는 대사에 씁니다.",
   "tags": [
     "상자",

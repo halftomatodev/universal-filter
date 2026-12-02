@@ -9,7 +9,7 @@
 | 종류 | 폴더에 있는 것 | 만드는 법 |
 |---|---|---|
 | 셰이더 (그림·영상 화면 전체) | `effect.json` `pygaki.json` `shader.glsl` (+ `extra.ts`) | `node tools/import-pygaki.mjs <id...>` |
-| 텍스트 이펙트·전환 | `effect.json` `textfx.glsl` | `node tools/import-textfx.mjs <id...>` (`@transition`이면 전환 탭) |
+| 텍스트 이펙트·전환 | `effect.json` `textfx.glsl` | `node tools/import-textfx.mjs <id...>` (장면 전체 전환이면 `effect.json`에 `"scene": true`, `"category": "transition"`) |
 | UI 부품 | `effect.json` `ui.tsx` `style.css` | `node tools/new-effect.mjs ui <id> "이름"` |
 | 캔버스 (CPU) | `effect.json` `effect.tsx` | `node tools/new-effect.mjs canvas <id> "이름"` |
 
