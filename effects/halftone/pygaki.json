@@ -1,0 +1,146 @@
+{
+  "id": "halftone",
+  "name": "망점",
+  "prefix": "u_halftone_",
+  "params": {
+    "angle": [
+      "float",
+      45
+    ],
+    "brightness": [
+      "float",
+      1
+    ],
+    "cell": [
+      "float",
+      8
+    ],
+    "contrast": [
+      "float",
+      1
+    ],
+    "ink": [
+      "color",
+      "#1a1a1a"
+    ],
+    "mode": [
+      "choice",
+      "mono",
+      [
+        "mono",
+        "cmyk"
+      ]
+    ],
+    "paper": [
+      "color",
+      "#f3eee2"
+    ],
+    "shape": [
+      "choice",
+      "dot",
+      [
+        "dot",
+        "line"
+      ]
+    ],
+    "strength": [
+      "float",
+      1
+    ]
+  },
+  "groups": [
+    [
+      "망점",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "mode",
+          "색",
+          "options",
+          [
+            [
+              "mono",
+              "한 색"
+            ],
+            [
+              "cmyk",
+              "네 색 (CMYK)"
+            ]
+          ]
+        ],
+        [
+          "shape",
+          "모양",
+          "options",
+          [
+            [
+              "dot",
+              "점"
+            ],
+            [
+              "line",
+              "줄"
+            ]
+          ]
+        ],
+        [
+          "cell",
+          "점 간격 (픽셀)",
+          3,
+          40,
+          1,
+          0
+        ],
+        [
+          "angle",
+          "각도",
+          0,
+          90,
+          1,
+          0
+        ]
+      ]
+    ],
+    [
+      "색",
+      [
+        [
+          "ink",
+          "잉크 색",
+          "color"
+        ],
+        [
+          "paper",
+          "종이",
+          "color"
+        ],
+        [
+          "brightness",
+          "밝기",
+          0.2,
+          2,
+          0.05,
+          2
+        ],
+        [
+          "contrast",
+          "대비",
+          0.2,
+          3,
+          0.05,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}

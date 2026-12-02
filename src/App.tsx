@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import { EFFECTS, type Effect } from './effects';
+import { Gallery } from './Gallery';
+import { Workshop } from './Workshop';
+import { sampleImage } from './sample';
+import type { Source } from './renderer';
+
+// 그림·영상 파일 → 화면에 쓸 원본. 파일은 브라우저 밖으로 나가지 않음
+function loadFile(file: File): Promise<Source> {
+  const url = URL.createObjectURL(file);
+  if (file.type.startsWith('video/')) {
+    const v = document.createElement('video');
+    v.src = url;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    return new Promise((ok, fail) => {
+      v.onloadeddata = () => (v.play().catch(() => {}), ok(v));
+      v.onerror = () => fail(new Error('이 영상을 열 수 없어요'));
+    });
+  }
+  const img = new Image();
+  img.src = url;
+  return img.decode().then(
+    () => img,
+    () => {
+      throw new Error('이 그림을 열 수 없어요');
+    },
+  );
+}
+
+export function App() {
+  const [source, setSource] = useState<Source>(() => sampleImage());
+  const [sourceName, setSourceName] = useState('샘플');
+  const [open, setOpen] = useState<Effect | null>(null);
+  const [notice, setNotice] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const useFile = async (f: File | undefined) => {
+    if (!f) return;
+    if (!/^(image|video)\//.test(f.type)) return setNotice('그림이나 영상 파일만 열 수 있어요');
+    try {
+      const s = await loadFile(f);
+      if (source instanceof HTMLVideoElement) source.pause();
+      setSource(s);
+      setSourceName(f.name);
+      setNotice('');
+    } catch (e) {
+      setNotice(String(e instanceof Error ? e.message : e));
+    }
+  };
+  const resetSource = () => {
+    if (source instanceof HTMLVideoElement) source.pause();
+    setSource(sampleImage());
+    setSourceName('샘플');
+  };
+
+  // 창 어디에 끌어 놓아도 열림
+  useEffect(() => {
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      useFile(e.dataTransfer?.files[0]);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  });
+
+  // 주소 끝 #효과id 로 바로 열기 (새로고침해도 같은 효과)
+  useEffect(() => {
+    const pick = () => setOpen(EFFECTS.find((e) => e.id === location.hash.slice(1)) ?? null);
+    pick();
+    window.addEventListener('hashchange', pick);
+    return () => window.removeEventListener('hashchange', pick);
+  }, []);
+
+  const common = { source, sourceName, onOpenFile: () => fileInput.current?.click(), onResetSource: resetSource };
+  return (
+    <>
+      {open ? (
+        <Workshop effect={open} {...common} onBack={() => (location.hash = '')} />
+      ) : (
+        <Gallery {...common} onPick={(e) => (location.hash = e.id)} />
+      )}
+      <input ref={fileInput} type="file" accept="image/*,video/*" hidden onChange={(e) => (useFile(e.target.files?.[0]), (e.target.value = ''))} />
+      {notice && (
+        <div className="notice" onClick={() => setNotice('')}>
+          {notice}
+        </div>
+      )}
+    </>
+  );
+}

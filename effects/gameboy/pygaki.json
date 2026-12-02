@@ -1,0 +1,273 @@
+{
+  "id": "gameboy",
+  "name": "게임보이",
+  "prefix": "u_gb_",
+  "params": {
+    "brightness": [
+      "float",
+      1
+    ],
+    "color1": [
+      "color",
+      "#1c3f04"
+    ],
+    "color2": [
+      "color",
+      "#456306"
+    ],
+    "color3": [
+      "color",
+      "#74870a"
+    ],
+    "color4": [
+      "color",
+      "#939f06"
+    ],
+    "colors": [
+      "choice",
+      4,
+      [
+        4,
+        2
+      ]
+    ],
+    "contrast": [
+      "float",
+      1
+    ],
+    "dither": [
+      "choice",
+      "4x4",
+      [
+        "4x4",
+        "8x8"
+      ]
+    ],
+    "dither_strength": [
+      "float",
+      1
+    ],
+    "gamma": [
+      "float",
+      1
+    ],
+    "grid": [
+      "float",
+      0.4
+    ],
+    "grid_width": [
+      "float",
+      0.25
+    ],
+    "mode": [
+      "choice",
+      "dither",
+      [
+        "dither",
+        "pixel"
+      ]
+    ],
+    "pixel_size": [
+      "float",
+      4
+    ],
+    "shadow": [
+      "float",
+      0.4
+    ],
+    "shadow_offset": [
+      "float",
+      0.5
+    ],
+    "strength": [
+      "float",
+      1
+    ],
+    "text_pixel": [
+      "bool",
+      false
+    ],
+    "texture": [
+      "float",
+      0.2
+    ]
+  },
+  "groups": [
+    [
+      "화면",
+      [
+        [
+          "strength",
+          "전체 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "mode",
+          "표현 방식",
+          "options",
+          [
+            [
+              "dither",
+              "디더링"
+            ],
+            [
+              "pixel",
+              "픽셀화"
+            ]
+          ]
+        ],
+        [
+          "pixel_size",
+          "점 크기 (픽셀)",
+          1,
+          16,
+          1,
+          0
+        ],
+        [
+          "dither",
+          "디더링 무늬",
+          "options",
+          [
+            [
+              "4x4",
+              "4×4"
+            ],
+            [
+              "8x8",
+              "8×8"
+            ]
+          ]
+        ],
+        [
+          "dither_strength",
+          "디더링 세기",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "text_pixel",
+          "글자도 점으로",
+          "bool"
+        ]
+      ]
+    ],
+    [
+      "색",
+      [
+        [
+          "colors",
+          "색 수",
+          "options",
+          [
+            [
+              4,
+              "4색"
+            ],
+            [
+              2,
+              "2색"
+            ]
+          ]
+        ],
+        [
+          "color1",
+          "1 가장 어두운 색",
+          "color"
+        ],
+        [
+          "color2",
+          "2 어두운 색",
+          "color"
+        ],
+        [
+          "color3",
+          "3 밝은 색",
+          "color"
+        ],
+        [
+          "color4",
+          "4 가장 밝은 색",
+          "color"
+        ],
+        [
+          "brightness",
+          "밝기",
+          0.2,
+          3,
+          0.05,
+          2
+        ],
+        [
+          "contrast",
+          "대비",
+          0.2,
+          3,
+          0.05,
+          2
+        ],
+        [
+          "gamma",
+          "감마 (어두운 곳)",
+          0.2,
+          3,
+          0.05,
+          2
+        ]
+      ]
+    ],
+    [
+      "LCD",
+      [
+        [
+          "grid",
+          "점 사이 틈",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "grid_width",
+          "틈 두께",
+          0,
+          0.5,
+          0.01,
+          2
+        ],
+        [
+          "shadow",
+          "점 그림자",
+          0,
+          1,
+          0.01,
+          2
+        ],
+        [
+          "shadow_offset",
+          "그림자 거리 (점 = 1)",
+          0,
+          2,
+          0.05,
+          2
+        ],
+        [
+          "texture",
+          "LCD 얼룩",
+          0,
+          1,
+          0.01,
+          2
+        ]
+      ]
+    ]
+  ],
+  "overlayOnly": false,
+  "extra": false,
+  "pygakiVersion": "1.9"
+}

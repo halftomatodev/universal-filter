@@ -1,0 +1,226 @@
+import { useEffect, useRef, useState } from 'react';
+import { CATEGORIES, defaults, type Effect, type Param, type Values } from './effects';
+import { FxRenderer, sourceSize, type Source } from './renderer';
+
+const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
+
+interface Props {
+  effect: Effect;
+  source: Source;
+  sourceName: string;
+  onBack(): void;
+  onOpenFile(): void;
+  onResetSource(): void;
+}
+
+export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onResetSource }: Props) {
+  const [values, setValues] = useState<Values>(() => defaults(effect));
+  const [split, setSplit] = useState(0.5);
+  const [error, setError] = useState('');
+  const [playing, setPlaying] = useState(true);
+  const fxCanvas = useRef<HTMLCanvasElement>(null);
+  const origCanvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const renderer = useRef<FxRenderer | null>(null);
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
+
+  useEffect(() => setValues(defaults(effect)), [effect]);
+
+  // 매 프레임: 원본을 올려 효과를 그리고, 왼쪽에 겹칠 원본도 그림
+  useEffect(() => {
+    const fc = fxCanvas.current!;
+    const oc = origCanvas.current!;
+    const size = sourceSize(source);
+    const scale = Math.min(1, MAX_W / size[0]);
+    fc.width = oc.width = Math.round(size[0] * scale);
+    fc.height = oc.height = Math.round(size[1] * scale);
+    const octx = oc.getContext('2d')!;
+    let r: FxRenderer;
+    try {
+      // 렌더러는 캔버스 하나에 하나만 (효과를 바꿔도 다시 만들지 않음. 셰이더는 효과마다 기억)
+      r = renderer.current ??= new FxRenderer(fc);
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+      return;
+    }
+    setError('');
+    const isVideo = source instanceof HTMLVideoElement;
+    let raf = 0;
+    const t0 = performance.now();
+    let drewOrig = false;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      try {
+        const sz = sourceSize(source);
+        r.upload(source);
+        r.draw(effect, valuesRef.current, (now - t0) / 1000, sz);
+        if (isVideo || !drewOrig) {
+          octx.drawImage(source, 0, 0, oc.width, oc.height);
+          drewOrig = true;
+        }
+      } catch (e) {
+        setError(String(e instanceof Error ? e.message : e));
+        cancelAnimationFrame(raf);
+      }
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [effect, source]);
+
+  useEffect(
+    () => () => {
+      renderer.current?.dispose();
+      renderer.current = null;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!(source instanceof HTMLVideoElement)) return;
+    if (playing) source.play().catch(() => setPlaying(false));
+    else source.pause();
+  }, [playing, source]);
+
+  // 전후 비교 선 끌기
+  const dragSplit = (ev: React.PointerEvent) => {
+    const el = stage.current!;
+    el.setPointerCapture(ev.pointerId);
+    const move = (x: number) => {
+      const b = el.getBoundingClientRect();
+      setSplit(Math.min(1, Math.max(0, (x - b.left) / b.width)));
+    };
+    move(ev.clientX);
+    const onMove = (e: PointerEvent) => move(e.clientX);
+    const onUp = () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+  };
+
+  const savePng = () => {
+    fxCanvas.current!.toBlob((b) => {
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `${effect.name}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, 'image/png');
+  };
+
+  const setValue = (key: string, v: unknown) => setValues((old) => ({ ...old, [key]: v }));
+  const changed = effect.params.some((p) => values[p.key] !== p.def);
+
+  return (
+    <div className="workshop">
+      <header className="topbar">
+        <button className="back" onClick={onBack}>
+          ← 갤러리
+        </button>
+        <div className="ws-title">
+          {effect.name}
+          <span className="muted"> · {CATEGORIES.find((c) => c.id === effect.category)?.label}</span>
+        </div>
+        <div className="spacer" />
+        <button disabled title="4주차에 추가합니다">
+          가이드
+        </button>
+        <button className="primary" onClick={savePng}>
+          PNG로 저장
+        </button>
+      </header>
+
+      <div className="ws-body">
+        <section className="ws-main">
+          <p className="ws-summary">{effect.summary}</p>
+          <div className="stage" ref={stage} onPointerDown={dragSplit}>
+            <canvas ref={fxCanvas} className="fx" />
+            <canvas ref={origCanvas} className="orig" style={{ clipPath: `inset(0 ${(1 - split) * 100}% 0 0)` }} />
+            <div className="split-line" style={{ left: `${split * 100}%` }}>
+              <div className="split-knob" />
+            </div>
+            <span className="stage-label left">원본</span>
+            <span className="stage-label right">효과 적용</span>
+            {error && <pre className="stage-error">{error}</pre>}
+          </div>
+          <div className="source-bar">
+            <span className="muted">그림: {sourceName}</span>
+            <button onClick={onOpenFile}>내 그림·영상 열기</button>
+            {sourceName !== '샘플' && <button onClick={onResetSource}>샘플로</button>}
+            {source instanceof HTMLVideoElement && <button onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ 멈춤' : '▶ 재생'}</button>}
+            <span className="spacer" />
+            <span className="muted small">선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다</span>
+          </div>
+          <div className="source-note muted small">출처: {effect.source}</div>
+        </section>
+
+        <aside className="params">
+          <div className="params-head">
+            <span>매개변수</span>
+            <button className="link" disabled={!changed} onClick={() => setValues(defaults(effect))}>
+              모두 기본값으로
+            </button>
+          </div>
+          {effect.groups.map((g) => (
+            <div key={g.label} className="group">
+              <div className="group-label">{g.label}</div>
+              {g.params.map((p) => (
+                <ParamRow key={p.key} p={p} value={values[p.key]} onChange={(v) => setValue(p.key, v)} />
+              ))}
+            </div>
+          ))}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function ParamRow({ p, value, onChange }: { p: Param; value: unknown; onChange(v: unknown): void }) {
+  const [help, setHelp] = useState(false);
+  const isDefault = value === p.def;
+  let field: React.ReactNode;
+  if (p.kind === 'float' || p.kind === 'resolution') {
+    const v = typeof value === 'number' ? value : p.kind === 'resolution' ? 270 : 0;
+    field = (
+      <div className="slider">
+        <input type="range" min={p.min} max={p.max} step={p.step} value={v} onChange={(e) => onChange(Number(e.target.value))} />
+        <span className="num">{p.kind === 'resolution' && value == null ? '자동' : v.toFixed(p.digits ?? 2)}</span>
+      </div>
+    );
+  } else if (p.kind === 'bool') field = <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
+  else if (p.kind === 'color') field = <input type="color" value={String(value).slice(0, 7)} onChange={(e) => onChange(e.target.value)} />;
+  else
+    field = (
+      <div className="seg">
+        {(p.options ?? []).map(([v, label]) => (
+          <button key={String(v)} className={JSON.stringify(v) === JSON.stringify(value) ? 'on' : ''} onClick={() => onChange(v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <div className={`param ${p.kind}`}>
+      <div className="param-head">
+        <span className="param-label">{p.label}</span>
+        {p.help && (
+          <button className={`q ${help ? 'on' : ''}`} onClick={() => setHelp((h) => !h)} title="이 값은 무엇을 바꾸나요?">
+            ?
+          </button>
+        )}
+        <span className="spacer" />
+        {!isDefault && (
+          <button className="reset" title="기본값으로" onClick={() => onChange(p.def)}>
+            ↺
+          </button>
+        )}
+        {(p.kind === 'bool' || p.kind === 'color') && field}
+      </div>
+      {p.kind !== 'bool' && p.kind !== 'color' && field}
+      {help && <div className="help">{p.help}</div>}
+    </div>
+  );
+}

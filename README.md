@@ -1,0 +1,37 @@
+# Universal Filter
+
+초보자가 셰이더 효과를 갤러리에서 고르고, 내 그림·영상에 바로 적용해 보고, 렌파이·고도용으로 내보내는 웹앱 (프로토타입).
+
+## 실행
+
+`dev.cmd`를 더블클릭하면 됩니다(처음이면 패키지를 설치하고, 개발 서버를 켜서 브라우저를 엽니다). 터미널에서는:
+
+```powershell
+.\dev.cmd            # 개발 서버 http://localhost:5173
+npm.cmd run build    # dist/ (서버 없이 열리는 정적 파일)
+```
+
+PowerShell에서 `npm`이 아무 말 없이 끝나면, `PATH` 앞쪽에 `npm`이라는 다른 파일이 있어서 그것이 대신 실행된 것입니다. `npm.cmd`로 부르면 됩니다.
+
+## 구조
+
+| 자리 | 내용 |
+|---|---|
+| `effects/<id>/effect.json` | 사람이 쓰는 설명: 카테고리(ui·image·video), 요약, 느낌 단어, 슬라이더 도움말, 구현 단계 |
+| `effects/<id>/pygaki.json` | pygaki에서 가져온 값 목록과 슬라이더 묶음 (고치지 않음) |
+| `effects/<id>/shader.glsl` | 셰이더 코드. 렌파이와 같은 코드를 WebGL에서 그대로 돌림 |
+| `src/renderer.ts` | 렌파이가 넣어 주는 값(`tex0`, `u_time`, `u_model_size` …)을 똑같이 넣어 그리는 WebGL 렌더러 |
+| `src/effects.ts` | 효과 폴더 읽기, `shader.glsl` → 조각 셰이더 합치기, 값 → uniform |
+| `tools/import-pygaki.mjs` | pygaki의 `screen_fx/shader_list.json`에서 효과 폴더 만들기 |
+
+## 효과 더하기
+
+```bash
+node tools/import-pygaki.mjs [shader_list.json 경로] glitch filmgrain
+```
+
+`shader.glsl`과 `pygaki.json`을 새로 쓰고, `effect.json`은 없을 때만 틀을 만든다. 그다음 `effect.json`의 카테고리·요약·도움말을 채운다.
+
+## 라이선스
+
+효과 셰이더는 pygaki(MIT)에서 가져왔다. 효과마다 원래 출처는 `effect.json`의 `source`에 있다.
