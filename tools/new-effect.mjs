@@ -22,7 +22,7 @@ mkdirSync(dir, { recursive: true });
 const json = {
   id,
   name,
-  category: kind === 'ui' ? 'ui' : 'image',
+  category: kind === 'ui' ? 'ui' : 'shader',
   summary: '',
   tags: [],
   level: '쉬움',

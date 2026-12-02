@@ -1,7 +1,7 @@
 {
   "id": "ascii",
   "name": "ASCII",
-  "category": "image",
+  "category": "shader",
   "summary": "그림을 작은 칸으로 나누고, 칸의 밝기에 맞는 글자로 다시 그립니다. 어두운 곳은 점, 밝은 곳은 꽉 찬 글자가 됩니다.",
   "tags": [
     "글자",

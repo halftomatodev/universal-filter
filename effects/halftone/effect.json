@@ -1,7 +1,7 @@
 {
   "id": "halftone",
   "name": "망점",
-  "category": "image",
+  "category": "shader",
   "summary": "신문이나 만화책 인쇄처럼, 그림을 크기가 다른 점(또는 줄)으로 바꿉니다.",
   "tags": ["인쇄", "만화", "신문", "점", "팝아트", "CMYK"],
   "level": "쉬움",

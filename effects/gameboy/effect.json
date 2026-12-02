@@ -1,7 +1,7 @@
 {
   "id": "gameboy",
   "name": "게임보이",
-  "category": "image",
+  "category": "shader",
   "summary": "옛 휴대용 게임기의 초록빛 LCD처럼, 큰 점과 4가지 색으로만 다시 그립니다.",
   "tags": ["옛날", "레트로", "픽셀", "도트", "디더링", "LCD"],
   "level": "보통",

@@ -43,7 +43,7 @@ function release(s: Source) {
 export function App() {
   const [source, setSource] = useState<Source>(() => sampleImage());
   const [sourceName, setSourceName] = useState('샘플');
-  const [cat, setCat] = useState<Category>('image'); // 갤러리에서 보던 탭 (갤러리가 사라져도 기억)
+  const [cat, setCat] = useState<Category>('shader'); // 갤러리에서 보던 탭 (갤러리가 사라져도 기억)
   const [open, setOpen] = useState<Effect | null>(null);
   const [guide, setGuide] = useState<GuideRoute | null>(null); // 넓은 가이드 페이지 (#guide…)
   // 넓은 가이드의 ▶ 버튼으로 작업실을 열 때: 가이드를 펼친 채, 그 값을 움직이며 시작

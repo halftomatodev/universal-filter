@@ -1,7 +1,7 @@
 {
   "id": "fisheye",
   "name": "어안렌즈",
-  "category": "image",
+  "category": "shader",
   "summary": "가운데가 볼록 튀어나온 둥근 렌즈로 본 것처럼 휘게 합니다. 문구멍, 감시 카메라, 꿈 장면에 어울립니다.",
   "tags": [
     "렌즈",

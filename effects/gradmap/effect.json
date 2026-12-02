@@ -1,7 +1,7 @@
 {
   "id": "gradmap",
   "name": "그라데이션 맵",
-  "category": "image",
+  "category": "shader",
   "summary": "그림을 밝기만 남긴 뒤, 어두운 곳·중간·밝은 곳에 정한 세 가지 색을 입힙니다. 노을빛, 야간 투시경 같은 분위기를 한 번에 냅니다.",
   "tags": [
     "색",

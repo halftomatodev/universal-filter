@@ -1,7 +1,7 @@
 {
   "id": "filmgrain",
   "name": "옛날 필름",
-  "category": "video",
+  "category": "shader",
   "summary": "오래된 영화 필름처럼 입자가 끓고, 먼지와 긁힘이 지나가고, 화면이 살짝 덜컹거리며 색이 누렇게 바랩니다.",
   "tags": [
     "옛날",

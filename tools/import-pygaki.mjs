@@ -41,7 +41,7 @@ for (const id of want) {
 
   const eff = path.join(dir, 'effect.json');
   if (!fs.existsSync(eff)) {
-    const stub = { id, name: s.name, category: 'image', summary: '', tags: [], level: '보통', sources: [], help: {}, engines: { renpy: '확인됨', godot: '미확인' } };
+    const stub = { id, name: s.name, category: 'shader', summary: '', tags: [], level: '보통', sources: [], help: {}, engines: { renpy: '확인됨', godot: '미확인' } };
     fs.writeFileSync(eff, JSON.stringify(stub, null, 2) + '\n');
   }
   console.log(`가져옴: ${id} → effects/${id}/`);

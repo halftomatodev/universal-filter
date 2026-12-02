@@ -60,7 +60,7 @@ for (const id of want) {
   const eff = path.join(dir, 'effect.json');
   if (!fs.existsSync(eff)) {
     const name = (code.match(/^@(?:effect|transition) \S+ (.*)$/m)?.[1] ?? id).trim();
-    const stub = { id, name, category: 'text', summary: '', tags: [], level: '보통', sources: [], help: {}, steps: [], engines: { renpy: '확인됨', godot: '미확인' } };
+    const stub = { id, name, category: kind === 'transition' ? 'transition' : 'text', summary: '', tags: [], level: '보통', sources: [], help: {}, steps: [], engines: { renpy: '확인됨', godot: '미확인' } };
     fs.writeFileSync(eff, JSON.stringify(stub, null, 2) + '\n');
   }
   console.log(`가져옴: ${id} (${kind === 'effect' ? '글자 효과' : '그림 전환'}) → effects/${id}/`);
