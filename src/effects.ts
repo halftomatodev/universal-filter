@@ -3,12 +3,14 @@
 //   셰이더 효과: pygaki.json (값 목록과 막대 묶음) + shader.glsl (렌파이와 같은 셰이더 코드)
 //   extra.ts (있으면): 렌파이에서 파이썬이 셰이더에 더 넣어 주던 값과 그림 (예: ASCII의 글자 그림)
 //   텍스트 이펙트: textfx.glsl (pygaki 글자 효과·그림 전환 파일 그대로. src/textfx/ 참고)
+//   UI 부품: ui.tsx (React 부품과 슬라이더 목록. src/ui/kit.tsx 참고)
 //   캔버스 효과: effect.tsx (CPU로 그리는 코드와 값 목록. src/canvasFx.ts 참고)
 // 효과를 더할 때는 폴더만 넣으면 된다 (빌드할 때 모두 읽음).
 import type { CanvasEffectDef } from './canvasFx';
 import type { ShaderExtra } from './renderer';
 import { readEffectFile } from './textfx/shaders';
 import type { TextFxDef } from './textfx/renderer';
+import type { UiEffectDef } from './ui/kit';
 
 export type Category = 'ui' | 'text' | 'image' | 'video';
 export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
@@ -55,6 +57,7 @@ export interface Effect {
   glsl: string; // shader.glsl 원문 (가이드와 내보내기에서 보여 줌). 캔버스 효과는 빈 글
   fragment: string; // WebGL에서 컴파일할 조각 셰이더. 캔버스 효과는 빈 글
   canvas?: CanvasEffectDef; // 있으면 셰이더 대신 2D 캔버스로 그림
+  ui?: UiEffectDef; // 있으면 셰이더가 아닌 화면 부품 (HTML·CSS·JS)
   text?: TextFxDef; // 있으면 대사창 장면에 렌파이 글자 효과나 그림 전환을 걸어 보여 줌
   extra?: ShaderExtra; // 셰이더에 더 넣을 값과 그림 (effects/<id>/extra.ts, 렌파이에서 파이썬이 하던 일)
 }
@@ -96,6 +99,7 @@ const pygakiFiles = import.meta.glob<PygakiJson>('../effects/*/pygaki.json', { e
 const glslFiles = import.meta.glob<string>('../effects/*/shader.glsl', { eager: true, query: '?raw', import: 'default' });
 const extraFiles = import.meta.glob<ShaderExtra>('../effects/*/extra.ts', { eager: true, import: 'default' });
 const textFiles = import.meta.glob<string>('../effects/*/textfx.glsl', { eager: true, query: '?raw', import: 'default' });
+const uiFiles = import.meta.glob<UiEffectDef>('../effects/*/ui.tsx', { eager: true, import: 'default' });
 const canvasFiles = import.meta.glob<CanvasEffectDef>('../effects/*/effect.tsx', { eager: true, import: 'default' });
 
 const dirOf = (p: string) => p.split('/').slice(-2, -1)[0];
@@ -198,6 +202,11 @@ export const EFFECTS: Effect[] = Object.entries(effectFiles)
     if (cv) {
       const groups = cv.groups.map((g) => ({ label: g.label, params: g.params.map((q) => ({ ...q, uniform: '', help: e.help[q.key] })) }));
       return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: '', fragment: '', canvas: cv } satisfies Effect;
+    }
+    const ui = Object.entries(uiFiles).find(([q]) => dirOf(q) === dir)?.[1];
+    if (ui) {
+      const groups = ui.groups.map((g) => ({ label: g.label, params: g.params.map((q) => ({ ...q, uniform: '', help: e.help[q.key] })) }));
+      return { ...base, groups, params: groups.flatMap((g) => g.params), glsl: '', fragment: '', ui };
     }
     const tf = Object.entries(textFiles).find(([q]) => dirOf(q) === dir)?.[1];
     if (tf) {

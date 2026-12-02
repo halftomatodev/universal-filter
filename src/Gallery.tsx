@@ -4,6 +4,7 @@ import { sharedRenderer, sourceSize, type Source } from './renderer';
 import { sharedCanvasFx } from './canvasFx';
 import { sharedTextFx } from './textfx/renderer';
 import { Footer } from './Footer';
+import { UiStage } from './ui/kit';
 
 const THUMB_W = 384;
 const THUMB_H = 216;
@@ -55,9 +56,9 @@ export function Gallery({ source, sourceName, onOpenFile, onResetSource, onPick 
         <div className="empty">{q ? `"${q}"에 맞는 효과가 없어요.` : '이 카테고리의 효과는 다음 단계에서 추가합니다.'}</div>
       ) : (
         <div className="cards">
-          {shown.map((e) => (
-            <Card key={e.id} effect={e} source={source} onPick={() => onPick(e)} />
-          ))}
+          {shown.map((e) =>
+            e.ui ? <UiCard key={e.id} effect={e} source={source} onPick={() => onPick(e)} /> : <Card key={e.id} effect={e} source={source} onPick={() => onPick(e)} />,
+          )}
         </div>
       )}
       <Footer effects={EFFECTS} />
@@ -128,6 +129,28 @@ function Card({ effect, source, onPick }: { effect: Effect; source: Source; onPi
         <div className="card-summary">{effect.summary}</div>
       </div>
     </button>
+  );
+}
+
+// UI 부품 카드: 부품이 스스로 시연을 되풀이 (카드 안은 누를 수 없고, 누르면 작업실로)
+function UiCard({ effect, source, onPick }: { effect: Effect; source: Source; onPick(): void }) {
+  const Ui = effect.ui!.Component;
+  const vals = useMemo(() => defaults(effect), [effect]);
+  return (
+    <div className="card as-div" role="button" tabIndex={0} onClick={onPick} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick()}>
+      <div className="thumb">
+        <UiStage scene={source} className="ui-thumb">
+          <Ui values={vals} demo replay={0} scene={source} />
+        </UiStage>
+        <span className="thumb-label">시연</span>
+      </div>
+      <div className="card-body">
+        <div className="card-title">
+          {effect.name} <span className={`level level-${effect.level}`}>{effect.level}</span>
+        </div>
+        <div className="card-summary">{effect.summary}</div>
+      </div>
+    </div>
   );
 }
 

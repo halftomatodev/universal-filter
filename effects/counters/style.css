@@ -1,0 +1,137 @@
+.ct {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 12, 24, 0.55);
+  color: #fff;
+}
+.ct-row {
+  position: absolute;
+  left: 140px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.ct-label {
+  width: 130px;
+  font-size: 16px;
+  opacity: 0.8;
+}
+.ct-count {
+  font-size: 54px;
+  font-weight: 700;
+  color: var(--ct-color);
+}
+.ct-count.tab {
+  font-variant-numeric: tabular-nums;
+}
+/* 오도미터: 자리마다 0~9 띠를 세로로 굴림 */
+.ct-odo {
+  display: flex;
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ct-color);
+  font-variant-numeric: tabular-nums;
+}
+.ct-wheel {
+  height: 1em;
+  overflow: hidden;
+  padding: 0 2px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  margin-right: 4px;
+}
+.ct-wheel > div {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* 플립 시계: 위아래 반쪽 카드가 접힘 */
+.ct-flip {
+  display: flex;
+  gap: 6px;
+  perspective: 400px;
+}
+.ct-card {
+  position: relative;
+  width: 46px;
+  height: 66px;
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 66px;
+  text-align: center;
+  color: var(--ct-color);
+  font-variant-numeric: tabular-nums;
+}
+.ct-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background: #2a2733;
+  backface-visibility: hidden;
+}
+.ct-half.top {
+  top: 0;
+  border-radius: 6px 6px 0 0;
+  transform-origin: 50% 100%;
+}
+.ct-half.bottom {
+  bottom: 0;
+  border-radius: 0 0 6px 6px;
+  transform-origin: 50% 0;
+}
+.ct-half.bottom span {
+  display: block;
+  margin-top: -33px;
+}
+.ct-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.ct-half.top.fold {
+  animation: ct-fold var(--ct-half) ease-in forwards;
+  z-index: 2;
+}
+.ct-half.bottom.unfold {
+  animation: ct-unfold var(--ct-half) ease-out var(--ct-half) both;
+  z-index: 2;
+}
+@keyframes ct-fold {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes ct-unfold {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}
+.ct-buttons {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 34px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.ct-buttons button {
+  font-size: 15px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 0;
+  background: #fff;
+  color: #1f1d1a;
+  cursor: pointer;
+}

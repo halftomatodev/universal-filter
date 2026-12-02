@@ -1,0 +1,84 @@
+.ms {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ms-buttons {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 240px;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.ms-buttons button,
+.ms-close {
+  font-size: 17px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f1d1a;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.ms-scrim {
+  position: absolute;
+  inset: 0;
+}
+.ms-panel {
+  position: absolute;
+  box-sizing: border-box;
+  background: #fff;
+  color: #1f1d1a;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.ms-modal {
+  left: 50%;
+  top: 50%;
+  width: 420px;
+  border-radius: 18px;
+}
+.ms-drawer {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 320px;
+}
+.ms-sheet {
+  left: 120px;
+  right: 120px;
+  bottom: 0;
+  height: 250px;
+  border-radius: 22px 22px 0 0;
+  padding-top: 16px;
+}
+.ms-handle {
+  width: 48px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d5d1c9;
+  align-self: center;
+  margin-bottom: 8px;
+}
+.ms-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+.ms-text {
+  font-size: 15px;
+  color: #6f6a62;
+  line-height: 1.6;
+}
+.ms-close {
+  align-self: flex-end;
+  margin-top: auto;
+  background: #2f6fdb;
+  color: #fff;
+  box-shadow: none;
+}

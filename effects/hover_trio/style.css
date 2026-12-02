@@ -1,0 +1,80 @@
+.ht {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 12, 24, 0.35);
+}
+.ht-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 22px;
+  border-radius: 16px;
+  background: #fff;
+  border: 2px solid transparent;
+  transition:
+    background var(--ht-speed),
+    border-color var(--ht-speed),
+    transform var(--ht-speed),
+    box-shadow var(--ht-speed),
+    color var(--ht-speed);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  overflow: hidden;
+}
+.ht-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  position: relative;
+}
+.ht-text {
+  font-size: 15px;
+  color: #6f6a62;
+  position: relative;
+}
+/* 강조: 색이 바뀜 */
+.ht-highlight.on {
+  background: color-mix(in srgb, var(--ht-accent) 14%, #fff);
+  border-color: var(--ht-accent);
+}
+.ht-highlight.on .ht-title {
+  color: var(--ht-accent);
+}
+/* 들림: 위로 뜨고 그림자가 커짐 */
+.ht-lift.on {
+  transform: translateY(calc(-1 * var(--ht-lift)));
+  box-shadow: 0 calc(var(--ht-shadow) * 0.4) var(--ht-shadow) rgba(0, 0, 0, 0.35);
+}
+/* 스포트라이트: 어두운 카드 위 커서 자리에 빛 */
+.ht-spot {
+  background: #1d1b26;
+  color: #fff;
+}
+.ht-spot .ht-text {
+  color: #b9b4c8;
+}
+.ht-spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--ht-spot) circle at var(--mx) var(--my), color-mix(in srgb, var(--ht-accent) 80%, transparent), transparent 75%);
+  opacity: 0;
+  transition: opacity var(--ht-speed);
+}
+.ht-spot.on::before {
+  opacity: 1;
+}
+.ht-spot.on {
+  border-color: color-mix(in srgb, var(--ht-accent) 50%, transparent);
+}
+.ht-cursor {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+.ht-note {
+  position: absolute;
+  top: 400px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+}

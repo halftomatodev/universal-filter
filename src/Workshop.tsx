@@ -4,6 +4,7 @@ import { FxRenderer, sourceSize, type Source } from './renderer';
 import { CanvasFx } from './canvasFx';
 import { TextFxRenderer } from './textfx/renderer';
 import { Footer } from './Footer';
+import { UiStage } from './ui/kit';
 
 const MAX_W = 1600; // 미리보기 캔버스의 최대 가로 (큰 그림은 줄여서 그림)
 
@@ -21,6 +22,8 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
   const [split, setSplit] = useState(0.5);
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(true);
+  const [replay, setReplay] = useState(0);
+  const [demo, setDemo] = useState(false);
   const fxCanvas = useRef<HTMLCanvasElement>(null);
   const origCanvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -33,6 +36,7 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
 
   // 매 프레임: 원본을 올려 효과를 그리고, 왼쪽에 겹칠 원본도 그림
   useEffect(() => {
+    if (effect.ui) return; // UI 부품은 캔버스에 그리지 않음
     const fc = fxCanvas.current!;
     const oc = origCanvas.current!;
     const size = sourceSize(source);
@@ -142,14 +146,21 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
         <button disabled title="4주차에 추가합니다">
           가이드
         </button>
-        <button className="primary" onClick={savePng}>
-          PNG로 저장
-        </button>
+        {!effect.ui && (
+          <button className="primary" onClick={savePng}>
+            PNG로 저장
+          </button>
+        )}
       </header>
 
       <div className="ws-body">
         <section className="ws-main">
           <p className="ws-summary">{effect.summary}</p>
+          {effect.ui ? (
+            <UiStage scene={source} className="ui-big">
+              <effect.ui.Component values={values} demo={demo} replay={replay} scene={source} />
+            </UiStage>
+          ) : (
           <div className="stage" ref={stage} onPointerDown={dragSplit}>
             <canvas key={kind} ref={fxCanvas} className="fx" />
             <canvas ref={origCanvas} className="orig" style={{ clipPath: `inset(0 ${(1 - split) * 100}% 0 0)` }} />
@@ -160,13 +171,20 @@ export function Workshop({ effect, source, sourceName, onBack, onOpenFile, onRes
             <span className="stage-label right">효과 적용</span>
             {error && <pre className="stage-error">{error}</pre>}
           </div>
+          )}
           <div className="source-bar">
             <span className="muted">그림: {sourceName}</span>
             <button onClick={onOpenFile}>내 그림·영상 열기</button>
             {sourceName !== '샘플' && <button onClick={onResetSource}>샘플로</button>}
             {source instanceof HTMLVideoElement && <button onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ 멈춤' : '▶ 재생'}</button>}
+            {effect.ui && <button onClick={() => setReplay((n) => n + 1)}>↻ 다시 보기</button>}
+            {effect.ui && (
+              <label className="check">
+                <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> 자동 시연
+              </label>
+            )}
             <span className="spacer" />
-            <span className="muted small">선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다</span>
+            <span className="muted small">{effect.ui ? '부품을 직접 누르고 마우스를 올려 보세요 · 바탕 그림을 끌어 놓아 바꿀 수 있습니다' : '선을 끌어 원본과 비교 · 그림 파일을 여기로 끌어 놓아도 됩니다'}</span>
           </div>
         </section>
 

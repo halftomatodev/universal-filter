@@ -1,0 +1,50 @@
+.lg-canvas {
+  position: absolute;
+  inset: 0;
+}
+.lg-panel {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 22px 26px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.lg-panel:active {
+  cursor: grabbing;
+}
+.lg-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.lg-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+}
+.lg-row span:first-child {
+  width: 80px;
+}
+.lg-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.lg-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.lg-hint {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-top: auto;
+}

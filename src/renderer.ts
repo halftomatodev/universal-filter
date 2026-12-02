@@ -3,7 +3,10 @@
 import type { Effect, Values } from './effects';
 import { uniformValues } from './effects';
 
-export type Source = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
+import type { Source } from './source';
+import { sourceSize } from './source';
+export type { Source };
+export { sourceSize };
 
 // 렌파이에서 파이썬이 셰이더에 더 넣어 주던 값과 그림 (pygaki 효과의 extra). effects/<id>/extra.ts가 내보낸다
 export interface ShaderExtraOut {
@@ -26,11 +29,6 @@ interface Program {
   uniforms: { loc: WebGLUniformLocation; name: string; type: number }[];
 }
 
-export function sourceSize(s: Source): [number, number] {
-  if (s instanceof HTMLVideoElement) return [s.videoWidth || 1, s.videoHeight || 1];
-  if (s instanceof HTMLImageElement) return [s.naturalWidth || 1, s.naturalHeight || 1];
-  return [s.width || 1, s.height || 1];
-}
 
 export class FxRenderer {
   gl: WebGLRenderingContext;

@@ -82,7 +82,7 @@ export function App() {
   return (
     <>
       {open ? (
-        <Workshop effect={open} {...common} onBack={() => (location.hash = '')} />
+        <Workshop key={open.id} effect={open} {...common} onBack={() => (location.hash = '')} />
       ) : (
         <Gallery {...common} onPick={(e) => (location.hash = e.id)} />
       )}

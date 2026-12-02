@@ -498,3 +498,47 @@ input.hex.bad {
     height: auto;
   }
 }
+
+/* UI 부품 무대 (src/ui/kit.tsx) */
+.ui-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--stage);
+}
+.ui-big {
+  border-radius: var(--radius);
+  max-width: min(100%, calc((100vh - 240px) * 16 / 9));
+  align-self: center;
+}
+.ui-thumb {
+  pointer-events: none;
+}
+.ui-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  color: #1f1d1a;
+}
+.ui-scene {
+  position: absolute;
+  inset: 0;
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.card.as-div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.card.as-div:hover,
+.card.as-div:focus-visible {
+  border-color: var(--accent);
+}
